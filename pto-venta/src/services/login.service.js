@@ -9,11 +9,11 @@ export const login = (email, pass) => {
     return signInWithEmailAndPassword(auth, email, pass);
 }
 
-export const register = async (nombre, email, pass) => {
+export const register = async (nombre, email, pass, imagen = null) => {
     const cred = await createUserWithEmailAndPassword(auth, email, pass);
     await setDoc(doc(db, "users", cred.user.uid), {
-        nombre: nombre,
-        imagen: imagen,
+        nombre,
+        imagen,
         activo: true
         //(rol queda guardado en empresas/{id}/miembros y en
         // users/{uid}/empresas/{id}). Un usuario recién creado no tiene

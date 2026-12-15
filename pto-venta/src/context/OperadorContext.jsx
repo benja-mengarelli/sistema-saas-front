@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { auth } from "../firebase/firebase.config";
-import { useAuth } from "./authContext";
+import { useAuth } from "./AuthContext";
+import { API_URL } from "../config/api_config";
 
 const OperadorContext = createContext();
 
@@ -37,7 +38,7 @@ export const OperadorProvider = ({ children }) => {
         try {
             const idToken = await auth.currentUser.getIdToken();
             const res = await fetch(
-                `${API_URL}/empresas/${empresaActivaId}/operadores/validar-codigo`,
+                `${API_URL}/api/empresas/${empresaActivaId}/operadores/validar-codigo`,
                 {
                     method: "POST",
                     headers: {

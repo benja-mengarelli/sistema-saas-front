@@ -9,7 +9,7 @@ export default function LoginPage() {
     const [email, setEmail] = useState("");
     const [pass, setPass] = useState("");
     const [error, setError] = useState(null);
-    const [cargandoAuth, setCargandoAuth] = useState("false")
+    const [cargandoAuth, setCargandoAuth] = useState(false)
 
     const hacerLogin = async () => {
         try {

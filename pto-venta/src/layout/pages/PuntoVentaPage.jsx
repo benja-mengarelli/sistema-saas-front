@@ -51,6 +51,7 @@ export default function PuntoVentaPage() {
     const alVender = () => {
         claveRef.current = null;
         carrito.vaciar();
+        setPanelAbierto(false);
         recargarCaja();
         recargarProductos();
     };
@@ -63,6 +64,7 @@ export default function PuntoVentaPage() {
     const alAgregarCC = () => {
         claveCCRef.current = null;
         carrito.vaciar();
+        setPanelAbierto(false);
         recargarProductos(); // el stock ya salió
         recargarCuentas();
         cerrarAgregarCC();
@@ -115,6 +117,8 @@ export default function PuntoVentaPage() {
                             <CarritoPanel
                                 lineas={carrito.lineas}
                                 total={carrito.total}
+                                cantidadTotal={carrito.cantidadTotal}
+                                abierto={panelAbierto}
                                 hayCaja={Boolean(caja)}
                                 disponible={disponible}
                                 onSumar={(p) => carrito.agregar(p._id, disponible(p))}
@@ -123,15 +127,14 @@ export default function PuntoVentaPage() {
                                 onVaciar={carrito.vaciar}
                                 onCobrar={abrirCobro}
                                 onAgregarCC={abrirAgregarCC}
-                                onCerrarPanel={() => setPanelAbierto(false)}
+                                onAlternarPanel={() => setPanelAbierto((o) => !o)}
                                 onVerVentas={() => setVerVentas(true)}
                             />
                         </aside>
                     </div>
 
-                    <button type="button" className="pv-fab" onClick={() => setPanelAbierto((o) => !o)} aria-label="Ver carrito">
-                        🛒 {carrito.cantidadTotal > 0 && <span>{carrito.cantidadTotal}</span>}
-                    </button>
+                    {/* Solo en celular (CSS): tocar afuera baja el carrito */}
+                    {panelAbierto && <div className="pv-fondo" onClick={() => setPanelAbierto(false)} aria-hidden="true" />}
                 </>
             ) : (
                 <CuentasCorrientes
