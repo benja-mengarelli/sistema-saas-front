@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { listarVentas, anularVenta } from '../../api/posApi';
+import { listarVentas, anularVenta, anularCobroCuenta } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
-import { TIPOS } from '../../utils/pagos';
+import { LineasVenta, PagosVenta } from '../ventas/DetalleVenta';
 
 const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-const etiqueta = (id) => TIPOS.find((t) => t.id === id)?.label ?? id;
+const $ = (n) => formatoPrecio.format(n || 0);
 
 export default function VentasCaja({ onCambio, onOcupado }) {
     const { empresaActivaId } = useAuth();
@@ -25,16 +25,18 @@ export default function VentasCaja({ onCambio, onOcupado }) {
 
     useEffect(() => { cargar(); }, [cargar]);
 
-    const anular = async (id) => {
+    // Una venta común se anula; una venta de CC anula el cobro y la cuenta vuelve a quedar abierta
+    const anular = async (v) => {
         if (anulando) return;
         setAnulando(true);
         onOcupado?.(true);
         setError(null);
         try {
-            await anularVenta(empresaActivaId, id);
+            if (v.cuentaCorrienteId) await anularCobroCuenta(empresaActivaId, v.cuentaCorrienteId);
+            else await anularVenta(empresaActivaId, v._id);
             setConfirmando(null);
             await cargar();
-            onCambio?.(); // el padre recarga caja y stock
+            onCambio?.(); // el padre recarga caja, stock y cuentas
         } catch (e) {
             setError(e.message);
         } finally {
@@ -64,35 +66,34 @@ export default function VentasCaja({ onCambio, onOcupado }) {
                                         {hora(v.createdAt)} · {v.cliente}
                                         {deCuenta && ' · Cuenta corriente'}
                                         {anulada && ' · Anulada'}
+                                        {v.descuento > 0 && <span className="dif--menos"> · desc. {$(v.descuento)}</span>}
+                                        {v.recargo > 0 && <span className="dif--mas"> · rec. {$(v.recargo)}</span>}
                                     </span>
-                                    <strong>{formatoPrecio.format(v.total)}</strong>
+                                    <strong>{$(v.total)}</strong>
                                 </summary>
 
-                                <ul>
-                                    {v.productos.map((p, i) => <li key={i}>{p.cantidad} × {p.nombre}</li>)}
-                                </ul>
-                                <ul>
-                                    {v.pagos.map((p, i) => (
-                                        <li key={i}>{etiqueta(p.tipoPago)}: {formatoPrecio.format(p.monto)}</li>
-                                    ))}
-                                </ul>
-                                {v.vuelto > 0 && <p>Vuelto: {formatoPrecio.format(v.vuelto)}</p>}
-                                {v.descuento > 0 && <p>Descuento: {formatoPrecio.format(v.descuento)}</p>}
-                                {v.recargo > 0 && <p>Recargo: {formatoPrecio.format(v.recargo)}</p>}
+                                <LineasVenta productos={v.productos} />
+                                <PagosVenta venta={v} />
 
-                                {!anulada && !deCuenta && (
+                                {!anulada && (
                                     confirmando === v._id ? (
                                         <div>
-                                            <p>Se repone el stock y se descuenta de la caja. ¿Anular esta venta?</p>
+                                            <p>
+                                                {deCuenta
+                                                    ? 'Se descuenta de la caja, los pagos se revierten y la cuenta corriente vuelve a quedar abierta con todo lo consumido. El stock no cambia. ¿Anular el cobro?'
+                                                    : 'Se repone el stock y se descuenta de la caja. ¿Anular esta venta?'}
+                                            </p>
                                             <div className="form__acciones">
                                                 <button type="button" className="btn-sec" disabled={anulando} onClick={() => setConfirmando(null)}>No</button>
-                                                <button type="button" className="btn-peligro" disabled={anulando} onClick={() => anular(v._id)}>
+                                                <button type="button" className="btn-peligro" disabled={anulando} onClick={() => anular(v)}>
                                                     {anulando ? 'Anulando…' : 'Sí, anular'}
                                                 </button>
                                             </div>
                                         </div>
                                     ) : (
-                                        <button type="button" className="btn-sec" onClick={() => setConfirmando(v._id)}>Anular venta</button>
+                                        <button type="button" className="btn-sec" onClick={() => setConfirmando(v._id)}>
+                                            {deCuenta ? 'Anular cobro (vuelve a cuenta corriente)' : 'Anular venta'}
+                                        </button>
                                     )
                                 )}
                             </details>

@@ -6,6 +6,7 @@ import { TIPOS } from '../../utils/pagos';
 import Modal from '../Modal';
 import PagoCCForm from './PagoCCForm';
 import FinalizarCCForm from './FinalizarCCForm';
+import DevolverCCForm from './DevolverCCForm';
 
 const fecha = (f) => new Date(f).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 const etiqueta = (id) => TIPOS.find((t) => t.id === id)?.label ?? id;
@@ -14,7 +15,8 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
     const { empresaActivaId } = useAuth();
     const [cuenta, setCuenta] = useState(null);
     const [error, setError] = useState(null);
-    const [modal, setModal] = useState(null); // null | 'pago' | 'finalizar'
+    const [modal, setModal] = useState(null); // null | 'pago' | 'finalizar' | 'devolver'
+    const [devolviendo, setDevolviendo] = useState(null); // { venta, linea }
     const [ocupado, setOcupado] = useState(false);
 
     const cargar = useCallback(async () => {
@@ -31,6 +33,8 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
     const cerrarModal = () => { setOcupado(false); setModal(null); cargar(); };
     const pagoHecho = () => { cerrarModal(); onCambio(); };
     const finalizada = () => { onCambio(); onCajaCambio(); };
+    const abrirDevolucion = (venta, linea) => { setDevolviendo({ venta, linea }); setModal('devolver'); };
+    const devuelto = () => { setDevolviendo(null); cerrarModal(); onCambio(); };
 
     if (error) {
         return (
@@ -68,8 +72,10 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
                 </div>
             )}
             {abierta && !hayCaja && <p>Para finalizar la cuenta tiene que haber una caja abierta.</p>}
+            {cuenta.estado === 'ANULADA' && <p>La cuenta quedó vacía y se anuló.</p>}
 
             <h3>Consumos</h3>
+            {cuenta.ventas.length === 0 && <p>No quedan consumos en esta cuenta.</p>}
             <ul className="cc-lista-simple">
                 {cuenta.ventas.map((v) => (
                     <li key={v._id} className="cc-cargo">
@@ -77,12 +83,48 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
                             <span>{fecha(v.createdAt)}</span>
                             <strong>{formatoPrecio.format(v.total)}</strong>
                         </div>
-                        <ul>
-                            {v.productos.map((p, i) => <li key={i}>{p.cantidad} × {p.nombre}</li>)}
+                        <ul className="venta-lineas">
+                            {v.productos.map((p) => (
+                                <li key={String(p.producto)} className="venta-linea">
+                                    <span>{p.cantidad} × {p.nombre} · {formatoPrecio.format(p.subtotal)}</span>
+                                    {abierta && (
+                                        <button type="button" className="btn-sec btn-chico" onClick={() => abrirDevolucion(v, p)}>
+                                            Devolver
+                                        </button>
+                                    )}
+                                </li>
+                            ))}
                         </ul>
                     </li>
                 ))}
             </ul>
+
+            {cuenta.devoluciones?.length > 0 && (
+                <>
+                    <h3>Devoluciones</h3>
+                    <ul className="cc-lista-simple">
+                        {cuenta.devoluciones.map((d) => (
+                            <li key={d.clave} className="cc-cargo__cab">
+                                <span>{fecha(d.fecha)} · {d.cantidad} × {d.nombre}</span>
+                                <strong className="dif--menos">−{formatoPrecio.format(d.monto)}</strong>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+
+            {cuenta.cobrosAnulados?.length > 0 && (
+                <>
+                    <h3>Cobros anulados</h3>
+                    <ul className="cc-lista-simple">
+                        {cuenta.cobrosAnulados.map((c) => (
+                            <li key={String(c.ventaId)} className="cc-cargo__cab">
+                                <span>{fecha(c.fecha)} · pagos revertidos: {c.pagos.map((p) => `${etiqueta(p.tipoPago)} ${formatoPrecio.format(p.monto)}`).join(', ') || '—'}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
 
             <h3>Pagos</h3>
             {cuenta.pagos.length === 0 ? <p>Todavía no hay pagos.</p> : (
@@ -99,6 +141,14 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
             {modal === 'pago' && (
                 <Modal titulo="Registrar pago" cerrable={!ocupado} onCerrar={cerrarModal}>
                     <PagoCCForm cuenta={cuenta} onHecho={pagoHecho} onCancelar={cerrarModal} onOcupado={setOcupado} />
+                </Modal>
+            )}
+            {modal === 'devolver' && devolviendo && (
+                <Modal titulo="Devolver producto" cerrable={!ocupado} onCerrar={cerrarModal}>
+                    <DevolverCCForm
+                        cuenta={cuenta} venta={devolviendo.venta} linea={devolviendo.linea}
+                        onHecho={devuelto} onCancelar={cerrarModal} onOcupado={setOcupado}
+                    />
                 </Modal>
             )}
             {modal === 'finalizar' && (

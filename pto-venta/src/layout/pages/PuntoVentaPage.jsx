@@ -179,7 +179,7 @@ export default function PuntoVentaPage() {
                     titulo="Ventas de la caja" ancho cerrable={!ocupado}
                     onCerrar={() => { setOcupado(false); setVerVentas(false); }}
                 >
-                    <VentasCaja onOcupado={setOcupado} onCambio={() => { recargarCaja(); recargarProductos(); }} />
+                    <VentasCaja onOcupado={setOcupado} onCambio={() => { recargarCaja(); recargarProductos(); recargarCuentas(); }} />
                 </Modal>
             )}
         </div>

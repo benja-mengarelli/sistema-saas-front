@@ -29,3 +29,9 @@ export const listarVentasPorCaja = (empresaId, cajaId) => apiFetch(`/pos/${empre
 
 export const anularVenta = (empresaId, ventaId) =>
     apiFetch(`/pos/${empresaId}/ventas/${ventaId}/anular`, { method: 'POST', body: {}, idempotente: true });
+
+export const anularCobroCuenta = (empresaId, cuentaId) =>
+    apiFetch(`/pos/${empresaId}/cuentas-corrientes/${cuentaId}/anular-cobro`, { method: 'POST', body: {}, idempotente: true });
+
+export const devolverEnCuenta = (empresaId, cuentaId, body) =>
+    apiFetch(`/pos/${empresaId}/cuentas-corrientes/${cuentaId}/devoluciones`, { method: 'POST', body, idempotente: true });

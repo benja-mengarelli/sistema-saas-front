@@ -1,39 +1,71 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { obtenerDetalleCaja } from '../../api/cajasApi';
-import { formatoPrecio } from '../../utils/formato';
-import { agruparFacturacion } from '../../utils/facturacion';
 import { listarVentasPorCaja } from '../../api/posApi';
-import { TIPOS } from '../../utils/pagos';
+import { formatoPrecio, claseDiferencia } from '../../utils/formato';
+import { LineasVenta, PagosVenta } from '../ventas/DetalleVenta';
 
+// Detalle por tipo de ítem
 const SECCIONES = [
     { id: 'productos', titulo: 'Productos', tipos: ['PRODUCTO', 'COMBO'] },
     { id: 'servicios', titulo: 'Servicios de mesa', tipos: ['SERVICIO'] },
     { id: 'alquileres', titulo: 'Alquileres', tipos: ['ALQUILER'] },
 ];
+// Resumen de lo vendido: el servicio de mesa se suma a productos, el alquiler va aparte
+const GRUPOS = [
+    { id: 'productos', titulo: 'Productos (incluye servicio de mesa)', tipos: ['PRODUCTO', 'COMBO', 'SERVICIO'] },
+    { id: 'alquileres', titulo: 'Alquileres', tipos: ['ALQUILER'] },
+];
+
+const r2 = (n) => Math.round(n * 100) / 100;
 const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-const etiqueta = (id) => TIPOS.find((t) => t.id === id)?.label ?? id;
 const $ = (n) => formatoPrecio.format(n || 0);
 
-function Fila({ etiqueta, valor, total }) {
+const sumar = (lineas) => lineas.reduce(
+    (acc, l) => ({ lista: r2(acc.lista + l.subtotal), ajuste: r2(acc.ajuste + (l.ajuste || 0)), neto: r2(acc.neto + (l.neto ?? l.subtotal)) }),
+    { lista: 0, ajuste: 0, neto: 0 }
+);
+
+function Fila({ etiqueta, valor, total, clase }) {
     return (
         <div className={total ? 'resumen-fila resumen-fila--total' : 'resumen-fila'}>
-            <span>{etiqueta}</span><span>{valor}</span>
+            <span>{etiqueta}</span><span className={clase}>{valor}</span>
         </div>
+    );
+}
+
+// Precio de lista → descuento/recargo imputado → lo que realmente se cobró
+function FilasAjuste({ titulo, t, total }) {
+    return (
+        <>
+            {t.ajuste !== 0 && <Fila etiqueta={`${titulo} · precio de lista`} valor={$(t.lista)} clase="dif--cero" />}
+            {t.ajuste !== 0 && (
+                <Fila
+                    etiqueta={`${titulo} · ${t.ajuste < 0 ? 'descuentos' : 'recargos'} por redondeo`}
+                    valor={`${t.ajuste < 0 ? '−' : '+'}${$(Math.abs(t.ajuste))}`}
+                    clase={t.ajuste < 0 ? 'dif--menos' : 'dif--mas'}
+                />
+            )}
+            <Fila etiqueta={t.ajuste !== 0 ? `${titulo} · cobrado` : titulo} valor={$(t.neto)} total={total} />
+        </>
     );
 }
 
 export default function CajaDetalle({ cajaId, onVolver }) {
     const { empresaActivaId } = useAuth();
     const [datos, setDatos] = useState(null);
-    const [error, setError] = useState(null);
     const [listaVentas, setVentas] = useState(null);
+    const [error, setError] = useState(null);
 
     const cargar = useCallback(async () => {
         try {
             setError(null);
-            setDatos(await obtenerDetalleCaja(empresaActivaId, cajaId));
-            setVentas(await listarVentasPorCaja(empresaActivaId, cajaId));
+            const [d, v] = await Promise.all([
+                obtenerDetalleCaja(empresaActivaId, cajaId),
+                listarVentasPorCaja(empresaActivaId, cajaId),
+            ]);
+            setDatos(d);
+            setVentas(v);
         } catch (e) {
             setError(e.message);
         }
@@ -49,19 +81,16 @@ export default function CajaDetalle({ cajaId, onVolver }) {
             </p>
         );
     }
-    if (!datos && !listaVentas) return <p>Cargando…</p>;
+    if (!datos || !listaVentas) return <p>Cargando…</p>;
 
-    const { caja, lineas, ventas } = datos;
-    const f = caja.facturacion || {};
+    const { caja, lineas } = datos;
     const ef = caja.efectivo || {};
     const pg = caja.pagos || {};
     const cerrada = caja.estado === 'cerrada';
+    const dif = ef.diferencia || 0;
 
-    console.log(cajaId)
-
-    // El servicio de mesa se suma a lo vendido en productos; el alquiler va aparte
-    const v = agruparFacturacion(f)
-    const ajuste = (ventas.recargo || 0) - (ventas.descuento || 0);
+    const grupos = GRUPOS.map((g) => ({ ...g, t: sumar(lineas.filter((l) => g.tipos.includes(l.tipo))) }));
+    const totalVendido = sumar(lineas);
 
     return (
         <section className="cc-detalle">
@@ -70,84 +99,87 @@ export default function CajaDetalle({ cajaId, onVolver }) {
                 <h2>{new Date(caja.fecha).toLocaleDateString('es-AR', { dateStyle: 'long' })} · {cerrada ? 'Cerrada' : 'Abierta'}</h2>
             </div>
 
-            <h3>Resumen de caja:</h3>
-            <div className="resumen">
-                <Fila etiqueta="Efectivo inicial" valor={$(ef.inicial)} />
-                <Fila etiqueta="Efectivo final (en caja)" valor={cerrada ? $(ef.final) : '—'} />
-                <Fila etiqueta="Efectivo retirado" valor={cerrada ? $(ef.retirado) : '—'} />
-                <Fila etiqueta="Transferencias" valor={$(pg.transferencia)} />
-                <Fila etiqueta="Tarjetas" valor={$(pg.tarjeta)} />
-                {cerrada && <Fila etiqueta="Diferencia de efectivo" valor={$(ef.diferencia)} />}
+            <div className="caja-secciones">
+                <section className="caja-seccion">
+                    <h3>Resumen de caja</h3>
+                    <div className="resumen">
+                        <Fila etiqueta="Efectivo inicial" valor={$(ef.inicial)} />
+                        <Fila etiqueta="Cobrado en efectivo" valor={$(pg.efectivo)} />
+                        <Fila etiqueta="Efectivo retirado" valor={cerrada ? $(ef.retirado) : '—'} />
+                        <Fila etiqueta="Efectivo esperado en caja" valor={cerrada ? $(ef.esperado) : '—'} />
+                        <Fila etiqueta="Efectivo contado (en caja)" valor={cerrada ? $(ef.final) : '—'} />
+                        <Fila etiqueta="Transferencias" valor={$(pg.transferencia)} />
+                        <Fila etiqueta="Tarjetas" valor={$(pg.tarjeta)} />
+                    </div>
+                    {cerrada ? (
+                        <div className={`caja-diferencia caja-diferencia--${dif > 0 ? 'mas' : dif < 0 ? 'menos' : 'cero'}`}>
+                            <span>{dif > 0 ? 'Sobrante de efectivo' : dif < 0 ? 'Faltante de efectivo' : 'Diferencia de efectivo'}</span>
+                            <strong className={claseDiferencia(dif)}>{dif > 0 ? '+' : dif < 0 ? '−' : ''}{$(Math.abs(dif))}</strong>
+                        </div>
+                    ) : (
+                        <p className="ayuda">El efectivo contado, el retirado y la diferencia se calculan al cerrar la caja.</p>
+                    )}
+                </section>
+
+                <section className="caja-seccion">
+                    <h3>Vendido</h3>
+                    <div className="resumen">
+                        {grupos.map((g) => <FilasAjuste key={g.id} titulo={g.titulo} t={g.t} />)}
+                        <Fila etiqueta="Total vendido" valor={$(totalVendido.neto)} total />
+                    </div>
+                    {totalVendido.ajuste !== 0 && (
+                        <p className="ayuda">
+                            El redondeo de cada venta se reparte entre sus ítems en proporción a lo que pesa cada uno.
+                        </p>
+                    )}
+                </section>
             </div>
-            {!cerrada && <p>El efectivo final y el retirado se cargan al cerrar la caja.</p>}
 
-            <br />
-            
-
-            <h3>Vendido</h3>
-            <div className="resumen">
-                <Fila etiqueta="Productos (incluye servicio de mesa)" valor={$(v.productos)} />
-                <Fila etiqueta="Alquileres" valor={$(v.alquileres)} />
-                <Fila etiqueta="Total vendido" valor={$(v.total)} total />
-            </div> <br />
-
-            <h3>Listado de ventas:</h3>
-            <ul className="cc-lista-simple">
-                {listaVentas?.map((v) => {
-                    const anulada = v.estado === 'ANULADO';
-                    const deCuenta = Boolean(v.cuentaCorrienteId);
+            <section className="caja-seccion">
+                <h3>Detalle de lo vendido</h3>
+                {lineas.length === 0 && <p>No hubo ventas en esta caja.</p>}
+                {SECCIONES.map((s) => {
+                    const items = lineas.filter((l) => s.tipos.includes(l.tipo));
+                    if (items.length === 0) return null;
                     return (
-                        <li key={v._id} className={`cc-cargo${anulada ? ' venta--anulada' : ''}`}>
-                            <details>
-                                <summary className="cc-cargo__cab">
-                                    <span>
-                                        {hora(v.createdAt)} · {v.cliente}
-                                        {deCuenta && ' · Cuenta corriente'}
-                                        {anulada && ' · Anulada'}
-                                    </span>
-                                    <strong>{formatoPrecio.format(v.total)}</strong>
-                                </summary>
-
-                                <ul>
-                                    {v.productos.map((p, i) => <li key={i}>{p.cantidad} × {p.nombre}</li>)}
-                                </ul>
-                                <ul>
-                                    {v.pagos.map((p, i) => (
-                                        <li key={i}>{etiqueta(p.tipoPago)}: {formatoPrecio.format(p.monto)}</li>
-                                    ))}
-                                </ul>
-                            </details>
-                        </li>
+                        <div key={s.id} className="caja-subseccion">
+                            <h4>{s.titulo}</h4>
+                            <LineasVenta productos={items} />
+                            <div className="resumen">
+                                <FilasAjuste titulo="Subtotal" t={sumar(items)} total />
+                            </div>
+                        </div>
                     );
                 })}
-            </ul> <br />
+            </section>
 
-
-            <h3>Detalle de lo vendido:</h3> <br />
-            {lineas.length === 0 && <p>No hubo ventas en esta caja.</p>}
-            {SECCIONES.map((s) => {
-                const items = lineas.filter((l) => s.tipos.includes(l.tipo));
-                if (items.length === 0) return null;
-                const subtotal = items.reduce((acc, l) => acc + l.subtotal, 0);
-                return (
-                    <div key={s.id}>
-                        <h4>{s.titulo}</h4>
-                        <ul className="cc-lista-simple">
-                            {items.map((l) => (
-                                <li key={`${l.producto}`} className="cc-cargo__cab">
-                                    <span>{l.cantidad} × {l.nombre}</span>
-                                    <strong>{$(l.subtotal)}</strong>
-                                </li>
-                            ))}
-                            <li className="cc-cargo__cab"><span>Subtotal</span><strong>{$(subtotal)}</strong></li>
-                            <br />
-                        </ul>
-                    </div>
-                );
-            })}
-            {ajuste !== 0 && (
-                <p>{ajuste > 0 ? 'Recargos' : 'Descuentos'} por redondeo: {$(Math.abs(ajuste))}</p>
-            )}
+            <section className="caja-seccion">
+                <h3>Listado de ventas</h3>
+                {listaVentas.length === 0 && <p>No hubo ventas en esta caja.</p>}
+                <ul className="cc-lista-simple">
+                    {listaVentas.map((v) => {
+                        const anulada = v.estado === 'ANULADO';
+                        return (
+                            <li key={v._id} className={`cc-cargo${anulada ? ' venta--anulada' : ''}`}>
+                                <details>
+                                    <summary className="cc-cargo__cab">
+                                        <span>
+                                            {hora(v.createdAt)} · {v.cliente}
+                                            {v.cuentaCorrienteId && ' · Cuenta corriente'}
+                                            {anulada && ' · Anulada'}
+                                            {v.descuento > 0 && <span className="dif--menos"> · desc. {$(v.descuento)}</span>}
+                                            {v.recargo > 0 && <span className="dif--mas"> · rec. {$(v.recargo)}</span>}
+                                        </span>
+                                        <strong>{$(v.total)}</strong>
+                                    </summary>
+                                    <LineasVenta productos={v.productos} />
+                                    <PagosVenta venta={v} />
+                                </details>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
         </section>
     );
 }

@@ -7,7 +7,10 @@ import Modal from '../../components/Modal';
 import ProductoForm from '../../components/productos/ProductoForm';
 import ComboForm from '../../components/productos/ComboForm';
 import EliminarProducto from '../../components/productos/EliminarProducto';
+import EditarProductoForm from '../../components/productos/EditarProductoForm';
 import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
+
+const SIN_CATEGORIA = 'Sin categoría';
 
 const ACCIONES = [
     { id: 'producto', label: 'Agregar producto', icono: '➕' },
@@ -25,8 +28,9 @@ export default function ProductosPage() {
     const [categoria, setCategoria] = useState('Todos');
 
     const [accion, setAccion] = useState(null); // 'producto' | 'servicio' | 'combo' | 'eliminar' | null
+    const [editando, setEditando] = useState(null); // producto en edición
     const [ocupado, setOcupado] = useState(false);
-    const cerrar = () => { setOcupado(false); setAccion(null); };
+    const cerrar = () => { setOcupado(false); setAccion(null); setEditando(null); };
     const alGuardar = () => { cerrar(); recargar(); };
 
     const categorias = useMemo(() => {
@@ -122,6 +126,7 @@ export default function ProductosPage() {
                                     <th>Categoría</th>
                                     <th className="num">Precio</th>
                                     <th className="num">Stock</th>
+                                    <th><span className="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -141,6 +146,11 @@ export default function ProductosPage() {
                                             <td className="num">
                                                 {p.stockeable ? p.stock : '—'}{' '}
                                                 {stockBajo && <span className="badge badge--alerta">Stock bajo</span>}
+                                            </td>
+                                            <td className="num">
+                                                <button type="button" className="btn-sec btn-chico" onClick={() => setEditando(p)} aria-label={`Editar ${p.nombre}`}>
+                                                    Editar
+                                                </button>
                                             </td>
                                         </tr>
                                     );
@@ -164,6 +174,15 @@ export default function ProductosPage() {
             {accion === 'combo' && (
                 <Modal titulo="Crear combo" onCerrar={cerrar}>
                     <ComboForm productos={productos} onGuardado={alGuardar} onCancelar={cerrar} />
+                </Modal>
+            )}
+            {editando && (
+                <Modal titulo={`Editar ${editando.nombre}`} onCerrar={cerrar} cerrable={!ocupado}>
+                    <EditarProductoForm
+                        producto={editando}
+                        categorias={categorias.filter((c) => c !== 'Todos' && c !== SIN_CATEGORIA)}
+                        onGuardado={alGuardar} onCancelar={cerrar} onOcupado={setOcupado}
+                    />
                 </Modal>
             )}
             {accion === 'eliminar' && (

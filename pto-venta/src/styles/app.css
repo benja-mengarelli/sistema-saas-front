@@ -1319,3 +1319,122 @@ body {
     justify-content: space-between;
     gap: 1rem;
 }
+/*! DETALLE DE CAJA: secciones encuadradas */
+.caja-secciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.caja-seccion {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding: 16px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--card);
+}
+
+.caja-seccion + .caja-seccion {
+    margin-top: 16px;
+}
+
+.caja-secciones .caja-seccion + .caja-seccion {
+    margin-top: 0;
+}
+
+.caja-seccion h3 {
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--borde);
+    font-size: 1.05rem;
+}
+
+.caja-subseccion {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px dashed var(--borde);
+    border-radius: 10px;
+}
+
+.caja-subseccion h4 {
+    margin: 0;
+}
+
+/* Diferencia de efectivo: verde sobrante, rojo faltante, gris sin diferencia */
+.caja-diferencia {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.caja-diferencia strong {
+    font-size: 1.15rem;
+}
+
+.caja-diferencia--mas {
+    border-color: #15803d;
+    background: rgba(21, 128, 61, .1);
+}
+
+.caja-diferencia--menos {
+    border-color: #dc2626;
+    background: rgba(220, 38, 38, .1);
+}
+
+.caja-diferencia--cero {
+    border-color: var(--borde);
+    background: var(--bg);
+}
+
+/* Líneas de una venta con su parte del redondeo */
+.venta-lineas,
+.venta-pagos {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.venta-linea {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.venta-linea__montos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    font-size: .9rem;
+}
+
+.venta-pagos {
+    color: var(--suave);
+    font-size: .9rem;
+}
+
+.btn-chico {
+    padding: 4px 10px;
+    font-size: .85rem;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
