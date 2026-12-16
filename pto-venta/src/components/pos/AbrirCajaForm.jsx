@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { abrirCaja } from '../../api/posApi';
 
 export default function AbrirCajaForm({ onAbierta, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [monto, setMonto] = useState('0');
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
@@ -20,6 +22,7 @@ export default function AbrirCajaForm({ onAbierta, onCancelar, onOcupado }) {
         onOcupado?.(true);
         try {
             await abrirCaja(empresaActivaId, valor);
+            avisar('Caja abierta');
             onAbierta();
         } catch (err) {
             setError(err.message);

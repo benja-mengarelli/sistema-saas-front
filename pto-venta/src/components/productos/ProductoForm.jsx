@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { crearProducto } from '../../api/productosApi';
 
 const num = (v) => (v === '' ? 0 : Number(v));
 
+// Alta de producto o alquiler. Alquileres y servicios no llevan stock.
 export default function ProductoForm({ tipo, categorias = [], onGuardado, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
-    const esServicio = tipo === 'SERVICIO';
+    const { avisar } = useAvisos();
+    const conStock = tipo === 'PRODUCTO';
 
     const [form, setForm] = useState({
         nombre: '', categoria: '', precioCompra: '', precioVenta: '',
-        stockeable: !esServicio, stock: '', avisarStockMinimo: false, stockMinimo: '',
+        stockeable: conStock, stock: '', stockMinimo: '',
     });
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
@@ -36,25 +39,25 @@ export default function ProductoForm({ tipo, categorias = [], onGuardado, onCanc
             categoria: form.categoria.trim() || undefined,
             precioCompra: num(form.precioCompra),
             precioVenta: num(form.precioVenta),
+            stockeable: conStock && form.stockeable,
         };
-        if (!esServicio) {
-            payload.stockeable = form.stockeable;
-            if (form.stockeable) {
-                payload.stock = num(form.stock);
-                payload.avisarStockMinimo = form.avisarStockMinimo;
-                payload.stockMinimo = form.avisarStockMinimo ? num(form.stockMinimo) : 0;
-            }
+        if (payload.stockeable) {
+            payload.stock = num(form.stock);
+            // Cargar un mínimo ya activa el aviso de stock bajo
+            payload.avisarStockMinimo = form.stockMinimo !== '';
+            payload.stockMinimo = num(form.stockMinimo);
         }
 
         setGuardando(true);
-        onOcupado?.(true)
+        onOcupado?.(true);
         try {
             await crearProducto(empresaActivaId, payload);
+            avisar(`${tipo === 'ALQUILER' ? 'Alquiler' : 'Producto'} creado: ${payload.nombre}`);
             onGuardado();
         } catch (err) {
             setError(err.message);
             setGuardando(false);
-            onOcupado?.(false)
+            onOcupado?.(false);
         }
     };
 
@@ -66,6 +69,17 @@ export default function ProductoForm({ tipo, categorias = [], onGuardado, onCanc
                     <input id="pf-nombre" type="text" value={form.nombre} onChange={cambiar('nombre')} autoFocus />
                 </div>
 
+                <div className="fila-campos">
+                    <div className="campo">
+                        <label htmlFor="pf-venta">Precio de venta</label>
+                        <input id="pf-venta" type="number" min="0" step="any" inputMode="decimal" value={form.precioVenta} onChange={cambiar('precioVenta')} />
+                    </div>
+                    <div className="campo">
+                        <label htmlFor="pf-costo">Costo (opcional)</label>
+                        <input id="pf-costo" type="number" min="0" step="any" inputMode="decimal" value={form.precioCompra} onChange={cambiar('precioCompra')} />
+                    </div>
+                </div>
+
                 <div className="campo">
                     <label htmlFor="pf-categoria">Categoría (opcional)</label>
                     <input id="pf-categoria" type="text" list="pf-categorias" value={form.categoria} onChange={cambiar('categoria')} />
@@ -74,43 +88,29 @@ export default function ProductoForm({ tipo, categorias = [], onGuardado, onCanc
                     </datalist>
                 </div>
 
-                <div className="fila-campos">
-                    <div className="campo">
-                        <label htmlFor="pf-costo">Costo</label>
-                        <input id="pf-costo" type="number" min="0" step="any" value={form.precioCompra} onChange={cambiar('precioCompra')} />
-                    </div>
-                    <div className="campo">
-                        <label htmlFor="pf-venta">Precio de venta</label>
-                        <input id="pf-venta" type="number" min="0" step="any" value={form.precioVenta} onChange={cambiar('precioVenta')} />
-                    </div>
-                </div>
-
-                {!esServicio && (
-                    <>
+                {conStock && (
+                    <div className="caja-subseccion">
                         <div className="campo campo--check">
                             <input id="pf-stockeable" type="checkbox" checked={form.stockeable} onChange={cambiar('stockeable')} />
                             <label htmlFor="pf-stockeable">Controla stock</label>
                         </div>
 
                         {form.stockeable && (
-                            <>
+                            <div className="fila-campos">
                                 <div className="campo">
                                     <label htmlFor="pf-stock">Stock inicial</label>
-                                    <input id="pf-stock" type="number" min="0" step="any" value={form.stock} onChange={cambiar('stock')} />
+                                    <input id="pf-stock" type="number" min="0" step="any" inputMode="decimal" value={form.stock} onChange={cambiar('stock')} />
                                 </div>
-                                <div className="campo campo--check">
-                                    <input id="pf-avisar" type="checkbox" checked={form.avisarStockMinimo} onChange={cambiar('avisarStockMinimo')} />
-                                    <label htmlFor="pf-avisar">Avisar cuando el stock sea bajo</label>
+                                <div className="campo">
+                                    <label htmlFor="pf-minimo">Avisar al llegar a</label>
+                                    <input
+                                        id="pf-minimo" type="number" min="0" step="any" inputMode="decimal"
+                                        placeholder="Sin aviso" value={form.stockMinimo} onChange={cambiar('stockMinimo')}
+                                    />
                                 </div>
-                                {form.avisarStockMinimo && (
-                                    <div className="campo">
-                                        <label htmlFor="pf-minimo">Stock mínimo</label>
-                                        <input id="pf-minimo" type="number" min="0" step="any" value={form.stockMinimo} onChange={cambiar('stockMinimo')} />
-                                    </div>
-                                )}
-                            </>
+                            </div>
                         )}
-                    </>
+                    </div>
                 )}
 
                 {error && <p className="error-msg">{error}</p>}

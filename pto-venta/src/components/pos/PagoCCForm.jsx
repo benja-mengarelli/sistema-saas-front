@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { pagarCuenta } from '../../api/posApi';
 import { nuevaClave } from '../../utils/id';
 import { formatoPrecio } from '../../utils/formato';
@@ -9,6 +10,7 @@ const dinero = (c) => formatoPrecio.format(c / 100);
 
 export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const claveRef = useRef(nuevaClave()); // se conserva si hay timeout, así el reintento no duplica
     const [tipoPago, setTipoPago] = useState('EFECTIVO');
     const [recibido, setRecibido] = useState(String(cuenta.saldo));
@@ -39,6 +41,7 @@ export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
                 tipoPago,
                 monto: aplicadoC / 100,
             });
+            avisar('Pago registrado', { destacado: formatoPrecio.format(aplicadoC / 100) });
             onHecho();
         } catch (err) {
             setError(err.timeout ? `${err.message} Podés volver a tocar Registrar: no se duplica.` : err.message);

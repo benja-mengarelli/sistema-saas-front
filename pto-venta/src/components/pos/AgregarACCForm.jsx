@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { cargarACuenta } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
 
@@ -7,6 +8,7 @@ const NUEVA = '__nueva__';
 
 export default function AgregarACCForm({ lineas, total, cuentas, clave, onAgregado, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [destino, setDestino] = useState(cuentas.length ? cuentas[0]._id : NUEVA);
     const [nombre, setNombre] = useState('');
     const [error, setError] = useState(null);
@@ -31,6 +33,8 @@ export default function AgregarACCForm({ lineas, total, cuentas, clave, onAgrega
         onOcupado?.(true);
         try {
             await cargarACuenta(empresaActivaId, payload);
+            const cliente = nueva ? nombre.trim() : cuentas.find((c) => c._id === destino)?.cliente;
+            avisar(`Agregado a la cuenta${cliente ? ` de ${cliente}` : ''}`, { destacado: formatoPrecio.format(total) });
             onAgregado();
         } catch (err) {
             setError(err.timeout ? `${err.message} Podés volver a tocar Agregar: no se duplica.` : err.message);

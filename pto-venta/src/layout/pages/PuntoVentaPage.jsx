@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../hooks/useCaja';
@@ -7,6 +7,7 @@ import { useCarrito } from '../../hooks/useCarrito';
 import { useCuentasCorrientes } from '../../hooks/useCuentasCorrientes';
 import { stockDisponible } from '../../utils/stock';
 import { nuevaClave } from '../../utils/id';
+import { conPunteroFino } from '../../utils/dispositivo';
 import BarraCaja from '../../components/pos/BarraCaja';
 import GrillaProductos from '../../components/pos/GrillaProductos';
 import CarritoPanel from '../../components/pos/CarritoPanel';
@@ -36,39 +37,83 @@ export default function PuntoVentaPage() {
 
     const claveRef = useRef(null);   // cobro: se conserva hasta que la venta se concreta
     const claveCCRef = useRef(null); // agregar a CC: ídem
+    const buscadorRef = useRef(null);
+    const [ultimoId, setUltimoId] = useState(null); // último producto agregado: lo mueven + y −
 
     const enCarrito = useMemo(() => new Map(carrito.lineas.map((l) => [l.producto, l.cantidad])), [carrito.lineas]);
 
-    if (cargandoCaja || cargandoProductos) return <PantallaCarga />;
+    const puedeCobrar = Boolean(caja) && carrito.lineas.length > 0;
+    const hayModal = cobrando || agregandoCC || verVentas;
 
     const disponible = (p) => stockDisponible(p, porId);
 
+    // En PC el foco vuelve al buscador después de cada acción, para seguir tecleando
+    const volverAlBuscador = (siempre = false) => {
+        if (siempre || conPunteroFino()) requestAnimationFrame(() => buscadorRef.current?.focus());
+    };
+
+    const agregarAlCarrito = (p, cantidad = 1) => {
+        carrito.agregar(p._id, disponible(p), cantidad);
+        setUltimoId(p._id);
+    };
+    const ultimaLinea = () =>
+        carrito.lineas.find((l) => l.producto === ultimoId) ?? carrito.lineas.at(-1);
+    const sumarUltimo = () => { const l = ultimaLinea(); if (l) agregarAlCarrito(l.p); };
+    const restarUltimo = () => { const l = ultimaLinea(); if (l) carrito.restar(l.producto); };
+
     const abrirCobro = () => {
+        if (!puedeCobrar) return;
         claveRef.current ??= nuevaClave();
         setCobrando(true);
     };
-    const cerrarCobro = () => { setOcupado(false); setCobrando(false); };
+    const cerrarCobro = () => { setOcupado(false); setCobrando(false); volverAlBuscador(); };
     const alVender = () => {
         claveRef.current = null;
         carrito.vaciar();
+        setUltimoId(null);
         setPanelAbierto(false);
+        cerrarCobro(); // el resultado (y el vuelto) se muestra en un aviso, sin pantalla intermedia
         recargarCaja();
         recargarProductos();
     };
 
     const abrirAgregarCC = () => {
+        if (!puedeCobrar) return;
         claveCCRef.current ??= nuevaClave();
         setAgregandoCC(true);
     };
-    const cerrarAgregarCC = () => { setOcupado(false); setAgregandoCC(false); };
+    const cerrarAgregarCC = () => { setOcupado(false); setAgregandoCC(false); volverAlBuscador(); };
     const alAgregarCC = () => {
         claveCCRef.current = null;
         carrito.vaciar();
+        setUltimoId(null);
         setPanelAbierto(false);
         recargarProductos(); // el stock ya salió
         recargarCuentas();
         cerrarAgregarCC();
     };
+
+    // Atajos globales del punto de venta. Se apagan mientras hay un modal abierto
+    // (también los de la barra de caja o de cuentas corrientes, que viven más abajo).
+    // Sin dependencias a propósito: se vuelve a registrar en cada render con los valores al día.
+    useEffect(() => {
+        const alTeclear = (e) => {
+            if (hayModal || document.querySelector('.modal-fondo')) return;
+            const acciones = {
+                F2: () => { setModo('VENTA'); volverAlBuscador(true); },
+                F4: () => setModo((m) => (m === 'VENTA' ? 'CC' : 'VENTA')),
+                F8: () => modo === 'VENTA' && abrirAgregarCC(),
+                F12: () => modo === 'VENTA' && abrirCobro(),
+            };
+            if (!acciones[e.key]) return;
+            e.preventDefault();
+            acciones[e.key]();
+        };
+        window.addEventListener('keydown', alTeclear);
+        return () => window.removeEventListener('keydown', alTeclear);
+    });
+
+    if (cargandoCaja || cargandoProductos) return <PantallaCarga />;
 
     const hayError = errorCaja || errorProductos;
 
@@ -109,7 +154,11 @@ export default function PuntoVentaPage() {
                                 productos={productos}
                                 disponible={disponible}
                                 enCarrito={enCarrito}
-                                onAgregar={(p) => carrito.agregar(p._id, disponible(p))}
+                                onAgregar={agregarAlCarrito}
+                                buscadorRef={buscadorRef}
+                                onEnterVacio={abrirCobro}
+                                onSumarUltimo={sumarUltimo}
+                                onRestarUltimo={restarUltimo}
                             />
                         </section>
 
@@ -121,7 +170,7 @@ export default function PuntoVentaPage() {
                                 abierto={panelAbierto}
                                 hayCaja={Boolean(caja)}
                                 disponible={disponible}
-                                onSumar={(p) => carrito.agregar(p._id, disponible(p))}
+                                onSumar={(p) => agregarAlCarrito(p)}
                                 onRestar={carrito.restar}
                                 onQuitar={carrito.quitar}
                                 onVaciar={carrito.vaciar}
@@ -154,7 +203,6 @@ export default function PuntoVentaPage() {
                         total={carrito.total}
                         clave={claveRef.current}
                         onVendida={alVender}
-                        onTerminar={cerrarCobro}
                         onCancelar={cerrarCobro}
                         onOcupado={setOcupado}
                     />

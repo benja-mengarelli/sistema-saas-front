@@ -1,56 +1,54 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { crearVenta } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
+import { TIPOS, cent } from '../../utils/pagos';
+import { conPunteroFino } from '../../utils/dispositivo';
 
-const TIPOS = [
-    { id: 'EFECTIVO', label: 'Efectivo' },
-    { id: 'TRANSFERENCIA', label: 'Transferencia' },
-    { id: 'TARJETA', label: 'Tarjeta' },
-];
-
-const cent = (v) => Math.round((Number(v) || 0) * 100);
 const dinero = (c) => formatoPrecio.format(c / 100);
 
 let contador = 0;
 const nuevaFila = (tipoPago, monto) => ({ key: `pago-${++contador}`, tipoPago, monto });
 
-export default function CobrarForm({ lineas, total, clave, onVendida, onTerminar, onCancelar, onOcupado }) {
+// Redondeos sugeridos a la centena (hacia abajo y hacia arriba)
+const redondeos = (totalC) => {
+    const paso = 10000; // $100 en centavos
+    if (totalC < paso || totalC % paso === 0) return [];
+    return [Math.floor(totalC / paso) * paso, Math.ceil(totalC / paso) * paso];
+};
+
+/*
+ * Camino normal (un solo pago): elegir medio → (efectivo: con cuánto paga, opcional) → Enter.
+ * Lo menos común queda escondido detrás de un link: ajustar el monto y dividir el pago.
+ */
+export default function CobrarForm({ lineas, total, clave, onVendida, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [monto, setMonto] = useState(String(total)); // monto a cobrar: se puede redondear
-    const [filas, setFilas] = useState([nuevaFila('EFECTIVO', null)]); // null = igual al monto a cobrar
+    const [ajustando, setAjustando] = useState(false);
+    const [metodo, setMetodo] = useState('EFECTIVO');
+    const [pagaCon, setPagaCon] = useState('');        // solo efectivo; vacío = paga justo
+    const [dividido, setDividido] = useState(false);
+    const [filas, setFilas] = useState([]);
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
-    const [resultado, setResultado] = useState(null);
-
-    if (resultado) {
-        return (
-            <div className="form">
-                <p>Venta registrada · {formatoPrecio.format(resultado.total)}</p>
-                {resultado.vuelto > 0 && (
-                    <div className="vuelto">
-                        <span>Vuelto</span>
-                        <strong>{formatoPrecio.format(resultado.vuelto)}</strong>
-                    </div>
-                )}
-                <div className="form__acciones">
-                    <button type="button" className="btn-prim" onClick={onTerminar} autoFocus>Listo</button>
-                </div>
-            </div>
-        );
-    }
-
-    const valorDe = (f) => (f.monto === null ? monto : f.monto);
-    const valores = filas.map((f) => ({ ...f, c: cent(valorDe(f)) }));
+    const pagaConRef = useRef(null);
+    const cobrarRef = useRef(null);
 
     const totalC = cent(total);
     const montoC = cent(monto);
     const ajusteC = montoC - totalC;
-    const entregadoC = valores.reduce((s, f) => s + f.c, 0);
-    const efectivoC = valores.filter((f) => f.tipoPago === 'EFECTIVO').reduce((s, f) => s + f.c, 0);
-    const excesoC = entregadoC - montoC;
-    const faltaC = excesoC < 0 ? -excesoC : 0;
-    const vueltoC = excesoC > 0 ? excesoC : 0;
+
+    // Pagos que se van a mandar, según el modo
+    const pagos = dividido
+        ? filas.map((f) => ({ tipoPago: f.tipoPago, c: cent(f.monto) }))
+        : [{ tipoPago: metodo, c: metodo === 'EFECTIVO' && pagaCon !== '' ? cent(pagaCon) : montoC }];
+
+    const entregadoC = pagos.reduce((s, p) => s + p.c, 0);
+    const efectivoC = pagos.filter((p) => p.tipoPago === 'EFECTIVO').reduce((s, p) => s + p.c, 0);
+    const faltaC = Math.max(montoC - entregadoC, 0);
+    const vueltoC = Math.max(entregadoC - montoC, 0);
 
     const problema =
         montoC <= 0 ? 'El monto a cobrar debe ser mayor a 0'
@@ -58,12 +56,25 @@ export default function CobrarForm({ lineas, total, clave, onVendida, onTerminar
         : vueltoC > efectivoC ? 'El vuelto solo puede salir de lo pagado en efectivo'
         : null;
 
+    // Al elegir medio, el foco va a donde sigue el flujo: Enter siempre termina cobrando
+    const elegirMetodo = (id) => {
+        setMetodo(id);
+        if (!conPunteroFino()) return;
+        requestAnimationFrame(() => (id === 'EFECTIVO' ? pagaConRef.current : cobrarRef.current)?.focus());
+    };
+
+    const pasarADividido = () => {
+        setFilas([nuevaFila(metodo, monto), nuevaFila(metodo === 'EFECTIVO' ? 'TRANSFERENCIA' : 'EFECTIVO', '')]);
+        setDividido(true);
+    };
+    const volverASimple = () => { setDividido(false); setFilas([]); };
+
     const cambiarFila = (key, cambios) =>
         setFilas((fs) => fs.map((f) => (f.key === key ? { ...f, ...cambios } : f)));
     const quitarFila = (key) => setFilas((fs) => fs.filter((f) => f.key !== key));
     const agregarFila = () => {
         const libre = TIPOS.find((t) => !filas.some((f) => f.tipoPago === t.id))?.id ?? 'EFECTIVO';
-        setFilas((fs) => [...fs.map((f) => (f.monto === null ? { ...f, monto } : f)), nuevaFila(libre, '')]);
+        setFilas((fs) => [...fs, nuevaFila(libre, faltaC > 0 ? String(faltaC / 100) : '')]);
     };
 
     const enviar = async (e) => {
@@ -75,7 +86,7 @@ export default function CobrarForm({ lineas, total, clave, onVendida, onTerminar
         const payload = {
             claveIdempotencia: clave,
             items: lineas.map((l) => ({ producto: l.producto, cantidad: l.cantidad })),
-            pagos: valores.filter((f) => f.c > 0).map((f) => ({ tipoPago: f.tipoPago, monto: f.c / 100 })),
+            pagos: pagos.filter((p) => p.c > 0).map((p) => ({ tipoPago: p.tipoPago, monto: p.c / 100 })),
             ...(ajusteC !== 0 && { montoACobrar: montoC / 100 }),
         };
 
@@ -83,73 +94,142 @@ export default function CobrarForm({ lineas, total, clave, onVendida, onTerminar
         onOcupado?.(true);
         try {
             const venta = await crearVenta(empresaActivaId, payload);
-            setResultado(venta);
             onOcupado?.(false);
+            if (venta.vuelto > 0) {
+                avisar(`Venta registrada · ${formatoPrecio.format(venta.total)}`, {
+                    destacado: `Vuelto ${formatoPrecio.format(venta.vuelto)}`, duracion: 8000,
+                });
+            } else {
+                avisar('Venta registrada', { destacado: formatoPrecio.format(venta.total) });
+            }
             onVendida();
         } catch (err) {
-            setError(err.timeout ? `${err.message} Podés volver a tocar Cobrar: la venta no se duplica.` : err.message);
+            setError(err.timeout ? `${err.message} Podés volver a cobrar: la venta no se duplica.` : err.message);
             setGuardando(false);
             onOcupado?.(false);
         }
     };
 
+    const enfocar = conPunteroFino();
+
     return (
-        <form className="form" onSubmit={enviar}>
+        <form className="form cobro" onSubmit={enviar}>
             <fieldset className="form__campos" disabled={guardando}>
-                <div className="campo">
-                    <label htmlFor="cb-monto">Monto a cobrar (podés redondearlo)</label>
-                    <input
-                        id="cb-monto" type="number" min="0" step="any" inputMode="decimal"
-                        value={monto} onChange={(e) => setMonto(e.target.value)}
-                    />
+                {/* Monto a cobrar */}
+                <div className="cobro__monto">
+                    <span className="ayuda">A cobrar</span>
+                    <strong>{dinero(montoC)}</strong>
+                    {ajusteC !== 0 && (
+                        <span className={`ayuda ${ajusteC > 0 ? 'dif--mas' : 'dif--menos'}`}>
+                            {ajusteC > 0 ? 'Recargo' : 'Descuento'} {dinero(Math.abs(ajusteC))} sobre {dinero(totalC)}
+                        </span>
+                    )}
+                    {!ajustando && (
+                        <button type="button" className="link-btn" onClick={() => setAjustando(true)}>
+                            Ajustar monto
+                        </button>
+                    )}
                 </div>
 
-                <div className="form">
-                    {filas.map((f) => (
-                        <div className="fila-pago" key={f.key}>
-                            <select
-                                value={f.tipoPago} aria-label="Tipo de pago"
-                                onChange={(e) => cambiarFila(f.key, { tipoPago: e.target.value })}
-                            >
-                                {TIPOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                            </select>
+                {ajustando && (
+                    <div className="campo">
+                        <label htmlFor="cb-monto">Monto a cobrar</label>
+                        <div className="cobro__ajuste">
                             <input
-                                type="number" min="0" step="any" inputMode="decimal" aria-label="Monto recibido"
-                                value={f.monto === null ? monto : f.monto}
-                                onChange={(e) => cambiarFila(f.key, { monto: e.target.value })}
+                                id="cb-monto" type="number" min="0" step="any" inputMode="decimal"
+                                value={monto} onChange={(e) => setMonto(e.target.value)} autoFocus={enfocar}
                             />
-                            {filas.length > 1 && (
-                                <button type="button" className="btn-sec" onClick={() => quitarFila(f.key)} aria-label="Quitar pago">✕</button>
+                            {redondeos(totalC).map((r) => (
+                                <button key={r} type="button" className="btn-sec btn-chico" onClick={() => setMonto(String(r / 100))}>
+                                    {dinero(r)}
+                                </button>
+                            ))}
+                            {ajusteC !== 0 && (
+                                <button type="button" className="btn-sec btn-chico" onClick={() => setMonto(String(total))}>
+                                    Sin ajuste
+                                </button>
                             )}
                         </div>
-                    ))}
-                    {filas.length < TIPOS.length && (
-                        <button type="button" className="btn-sec" onClick={agregarFila}>+ Agregar otro pago</button>
-                    )}
-                </div>
+                    </div>
+                )}
 
-                <div className="resumen">
-                    <div className="resumen-fila"><span>Total calculado</span><span>{formatoPrecio.format(total)}</span></div>
-                    {ajusteC !== 0 && (
-                        <div className="resumen-fila">
-                            <span>{ajusteC > 0 ? 'Recargo' : 'Descuento'}</span>
-                            <span className={ajusteC > 0 ? 'dif--mas' : 'dif--menos'}>{dinero(Math.abs(ajusteC))}</span>
+                {!dividido ? (
+                    <>
+                        <div className="cobro__metodos" role="radiogroup" aria-label="Medio de pago">
+                            {TIPOS.map((t) => (
+                                <button
+                                    key={t.id} type="button" role="radio" aria-checked={metodo === t.id}
+                                    className={`cobro__metodo${metodo === t.id ? ' cobro__metodo--on' : ''}`}
+                                    onClick={() => elegirMetodo(t.id)}
+                                >
+                                    {t.label}
+                                </button>
+                            ))}
                         </div>
-                    )}
-                    <div className="resumen-fila resumen-fila--total"><span>A cobrar</span><span>{dinero(montoC)}</span></div>
-                    <div className="resumen-fila"><span>Recibido</span><span>{dinero(entregadoC)}</span></div>
-                    {faltaC > 0 && <div className="resumen-fila"><span>Falta</span><span className="dif--menos">{dinero(faltaC)}</span></div>}
-                    {vueltoC > 0 && <div className="resumen-fila"><span>Vuelto</span><span className="dif--mas">{dinero(vueltoC)}</span></div>}
-                </div>
+
+                        {metodo === 'EFECTIVO' && (
+                            <div className="campo">
+                                <label htmlFor="cb-paga">Paga con (vacío = justo)</label>
+                                <input
+                                    ref={pagaConRef} id="cb-paga" type="number" min="0" step="any" inputMode="decimal"
+                                    placeholder={String(montoC / 100)}
+                                    value={pagaCon} onChange={(e) => setPagaCon(e.target.value)}
+                                    autoFocus={enfocar && !ajustando}
+                                />
+                            </div>
+                        )}
+
+                        <button type="button" className="link-btn" onClick={pasarADividido}>
+                            Dividir en varios pagos
+                        </button>
+                    </>
+                ) : (
+                    <div className="form">
+                        {filas.map((f) => (
+                            <div className="fila-pago" key={f.key}>
+                                <select
+                                    value={f.tipoPago} aria-label="Tipo de pago"
+                                    onChange={(e) => cambiarFila(f.key, { tipoPago: e.target.value })}
+                                >
+                                    {TIPOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                                </select>
+                                <input
+                                    type="number" min="0" step="any" inputMode="decimal" aria-label="Monto"
+                                    value={f.monto} onChange={(e) => cambiarFila(f.key, { monto: e.target.value })}
+                                />
+                                <button
+                                    type="button" className="btn-sec" onClick={() => quitarFila(f.key)}
+                                    disabled={filas.length <= 1} aria-label="Quitar pago"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        ))}
+                        <div className="cobro__links">
+                            {filas.length < TIPOS.length && (
+                                <button type="button" className="link-btn" onClick={agregarFila}>+ Agregar otro pago</button>
+                            )}
+                            <button type="button" className="link-btn" onClick={volverASimple}>Un solo pago</button>
+                        </div>
+                    </div>
+                )}
+
+                {(vueltoC > 0 || faltaC > 0) && (
+                    <div className={`cobro__resultado ${vueltoC > 0 ? 'cobro__resultado--vuelto' : 'cobro__resultado--falta'}`}>
+                        <span>{vueltoC > 0 ? 'Vuelto' : 'Falta'}</span>
+                        <strong>{dinero(vueltoC || faltaC)}</strong>
+                    </div>
+                )}
 
                 {error && <p className="error-msg">{error}</p>}
 
                 <div className="form__acciones">
                     <button type="button" className="btn-sec" onClick={onCancelar}>Cancelar</button>
-                    <button type="submit" className="btn-prim" disabled={guardando || Boolean(problema)}>
-                        {guardando ? <><span className="spinner" aria-hidden="true" />Cobrando…</> : 'Confirmar cobro'}
+                    <button ref={cobrarRef} type="submit" className="btn-prim" disabled={guardando || Boolean(problema)}>
+                        {guardando ? <><span className="spinner" aria-hidden="true" />Cobrando…</> : `Cobrar ${dinero(montoC)}`}
                     </button>
                 </div>
+                {enfocar && <p className="ayuda cobro__atajo">Enter cobra · Esc cancela</p>}
             </fieldset>
         </form>
     );

@@ -27,15 +27,16 @@ export function useCarrito(empresaId, porId) {
     const total = redondear2(lineas.reduce((s, l) => s + l.subtotal, 0));
     const cantidadTotal = lineas.reduce((s, l) => s + l.cantidad, 0);
 
-    const agregar = useCallback((producto, max = Infinity) => {
+    // Suma "cantidad" unidades sin pasarse de max (stock disponible): si no entran todas, agrega las que entren
+    const agregar = useCallback((producto, max = Infinity, cantidad = 1) => {
         setItems((its) => {
             const existente = its.find((i) => i.producto === producto);
-            if (existente) {
-                return existente.cantidad + 1 > max
-                    ? its
-                    : its.map((i) => (i === existente ? { ...i, cantidad: i.cantidad + 1 } : i));
-            }
-            return max < 1 ? its : [...its, { producto, cantidad: 1 }];
+            const actual = existente?.cantidad ?? 0;
+            const nueva = Math.min(actual + cantidad, max);
+            if (nueva <= actual) return its;
+            return existente
+                ? its.map((i) => (i === existente ? { ...i, cantidad: nueva } : i))
+                : [...its, { producto, cantidad: nueva }];
         });
     }, []);
 

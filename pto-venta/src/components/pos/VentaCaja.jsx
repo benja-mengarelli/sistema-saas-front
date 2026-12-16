@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { listarVentas, anularVenta, anularCobroCuenta } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
 import { LineasVenta, PagosVenta } from '../ventas/DetalleVenta';
@@ -9,6 +10,7 @@ const $ = (n) => formatoPrecio.format(n || 0);
 
 export default function VentasCaja({ onCambio, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [ventas, setVentas] = useState(null);
     const [error, setError] = useState(null);
     const [confirmando, setConfirmando] = useState(null);
@@ -35,6 +37,7 @@ export default function VentasCaja({ onCambio, onOcupado }) {
             if (v.cuentaCorrienteId) await anularCobroCuenta(empresaActivaId, v.cuentaCorrienteId);
             else await anularVenta(empresaActivaId, v._id);
             setConfirmando(null);
+            avisar(v.cuentaCorrienteId ? 'Cobro anulado: la cuenta volvió a quedar abierta' : 'Venta anulada', { tipo: 'info' });
             await cargar();
             onCambio?.(); // el padre recarga caja, stock y cuentas
         } catch (e) {

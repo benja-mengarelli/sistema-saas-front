@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { devolverEnCuenta } from '../../api/posApi';
 import { nuevaClave } from '../../utils/id';
 import { formatoPrecio } from '../../utils/formato';
@@ -9,6 +10,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // Devuelve un producto (todo o parte) de un consumo de la cuenta: baja la deuda y repone el stock
 export default function DevolverCCForm({ cuenta, venta, linea, onHecho, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const claveRef = useRef(nuevaClave()); // se conserva si hay timeout: el reintento no duplica
     const [cantidad, setCantidad] = useState(String(linea.cantidad));
     const [error, setError] = useState(null);
@@ -37,6 +39,7 @@ export default function DevolverCCForm({ cuenta, venta, linea, onHecho, onCancel
                 cantidad: n,
             });
             onOcupado?.(false);
+            avisar(`Devuelto: ${n} × ${linea.nombre}`, { destacado: `−${formatoPrecio.format(monto)}` });
             onHecho();
         } catch (err) {
             setError(err.timeout ? `${err.message} Podés volver a tocar Devolver: no se duplica.` : err.message);

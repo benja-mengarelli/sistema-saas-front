@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { cerrarCaja } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
 import { agruparFacturacion } from '../../utils/facturacion';
@@ -20,33 +21,11 @@ const r2 = (n) => Math.round(n * 100) / 100;
 
 export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [saldo, setSaldo] = useState('');
     const [retirado, setRetirado] = useState('');
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
-    const [resultado, setResultado] = useState(null);
-
-    // Resultado final: sale de la caja devuelta, no de las props (cambian cuando se recarga la caja)
-    if (resultado) {
-        const ef = resultado.caja.efectivo;
-        return (
-            <div className="form">
-                <p>Caja cerrada.</p>
-                <div className="resumen">
-                    <Fila etiqueta="Debe quedar en caja" valor={ef.esperado} />
-                    <Fila etiqueta="Saldo en caja" valor={ef.final} />
-                    <Fila etiqueta="Retirado" valor={ef.retirado} />
-                    <div className="resumen-fila resumen-fila--total">
-                        <span>{textoDiferencia(ef.diferencia)}</span>
-                        <span className={claseDiferencia(ef.diferencia)}>{formatoPrecio.format(ef.diferencia)}</span>
-                    </div>
-                </div>
-                <div className="form__acciones">
-                    <button type="button" className="btn-prim" onClick={onTerminar}>Listo</button>
-                </div>
-            </div>
-        );
-    }
 
     if (!resumen) return <p className="vacio">No hay una caja abierta.</p>;
 
@@ -70,9 +49,16 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
                 efectivoEnCaja: num(saldo),
                 efectivoRetirado: num(retirado),
             });
-            setResultado(r);
             onOcupado?.(false);
+            // La diferencia sale de la caja devuelta: es la que quedó guardada
+            const dif = r.caja.efectivo.diferencia;
+            avisar(dif === 0 ? 'Caja cerrada sin diferencia' : `Caja cerrada · ${textoDiferencia(dif)}`, {
+                tipo: dif < 0 ? 'error' : dif > 0 ? 'info' : 'exito',
+                destacado: dif === 0 ? null : formatoPrecio.format(Math.abs(dif)),
+                duracion: dif === 0 ? 3500 : 8000,
+            });
             onCerrada(); // el padre recarga el estado de la caja
+            onTerminar();
         } catch (err) {
             setError(err.message);
             setGuardando(false);

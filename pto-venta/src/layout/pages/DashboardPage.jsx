@@ -23,9 +23,11 @@ export default function DashboardPage() {
                 </div>
                 <div className="pantalla__acciones">
 
-                    <button type="button" className="btn-sec" onClick={() => navigate('/empresas')}>
-                        Cambiar empresa
-                    </button>
+                    {empresas.length > 1 && (
+                        <button type="button" className="btn-sec" onClick={() => navigate('/empresas')}>
+                            Cambiar empresa
+                        </button>
+                    )}
 
                     <button type="button" className="btn-sec" onClick={logout}>Salir</button>
                 </div>

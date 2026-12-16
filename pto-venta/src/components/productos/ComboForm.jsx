@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { crearProducto } from '../../api/productosApi';
 import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
 
 export default function ComboForm({ productos, onGuardado, onCancelar }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const [nombre, setNombre] = useState('');
     const [precioVenta, setPrecioVenta] = useState('');
     const [lineas, setLineas] = useState([]); // [{ id, cantidad }]
@@ -51,6 +53,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
                 precioCompra: costo,
                 productos: lineas.map((l) => ({ producto: l.id, cantidad: Number(l.cantidad) })),
             });
+            avisar(`Combo creado: ${nombre.trim()}`);
             onGuardado();
         } catch (err) {
             setError(err.message);

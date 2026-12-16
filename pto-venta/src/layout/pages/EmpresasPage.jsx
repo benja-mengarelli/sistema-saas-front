@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Tarjeta from '../../components/Tarjeta';
@@ -8,10 +9,19 @@ export default function EmpresasPage() {
 
     const nombre = datos?.nombre || user?.displayName || user?.email;
 
-    const elegir = (empresaId) => {
+    const elegir = (empresaId, reemplazar = false) => {
         cambiarEmpresaActiva(empresaId);
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: reemplazar });
     };
+
+    // Con una sola empresa no hay nada que elegir: entra directo
+    const unica = empresas.length === 1 ? empresas[0].id : null;
+    useEffect(() => {
+        if (unica) elegir(unica, true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [unica]);
+
+    if (unica) return null;
 
     return (
         <div className="pantalla">

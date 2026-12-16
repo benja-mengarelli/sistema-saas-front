@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { useProductos } from '../../hooks/useProductos';
 import { crearCompra } from '../../api/comprasApi';
 import { formatoPrecio } from '../../utils/formato';
@@ -10,6 +11,7 @@ const subtotal = (l) => (Number(l.cantidad) || 0) * (Number(l.costo) || 0);
 
 export default function NuevaCompraForm({ proveedores = [], onGuardado, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const { productos, cargando: cargandoProductos, error: errorProductos } = useProductos();
 
     const [proveedor, setProveedor] = useState('');
@@ -89,6 +91,7 @@ export default function NuevaCompraForm({ proveedores = [], onGuardado, onCancel
                     actualizarPrecioCompra: actualizarCosto && Boolean(l.producto),
                 })),
             });
+            avisar('Compra registrada');
             onGuardado();
         } catch (err) {
             setError(err.message);

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { AvisosProvider } from './context/AvisosContext';
 import { RutaPublica, RutaProtegida } from './components/guards';
 import LoginPage from './layout/pages/Login.jsx';
 import EmpresasPage from './layout/pages/EmpresasPage.jsx';
@@ -14,6 +15,7 @@ import CajasPage from "./layout/pages/CajasPage.jsx"
 function App() {
     return (
         <AuthProvider>
+            <AvisosProvider>
             <BrowserRouter>
                 <Routes>
                     <Route element={<RutaPublica />}>
@@ -37,6 +39,7 @@ function App() {
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
             </BrowserRouter>
+            </AvisosProvider>
         </AuthProvider>
     );
 }

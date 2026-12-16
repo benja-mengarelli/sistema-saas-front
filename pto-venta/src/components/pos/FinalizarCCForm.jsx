@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { finalizarCuenta } from '../../api/posApi';
 import { nuevaClave } from '../../utils/id';
 import { formatoPrecio } from '../../utils/formato';
@@ -9,22 +10,11 @@ const dinero = (c) => formatoPrecio.format(c / 100);
 
 export default function FinalizarCCForm({ cuenta, hayCaja, onFinalizada, onTerminar, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
+    const { avisar } = useAvisos();
     const claveRef = useRef(nuevaClave());
     const [monto, setMonto] = useState(String(cuenta.totalCargos));
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
-    const [resultado, setResultado] = useState(null);
-
-    if (resultado) {
-        return (
-            <div className="form">
-                <p>Cuenta finalizada · {formatoPrecio.format(resultado.total)}</p>
-                <div className="form__acciones">
-                    <button type="button" className="btn-prim" onClick={onTerminar} autoFocus>Listo</button>
-                </div>
-            </div>
-        );
-    }
 
     const totalC = cent(cuenta.totalCargos);
     const montoC = cent(monto);
@@ -53,9 +43,10 @@ export default function FinalizarCCForm({ cuenta, hayCaja, onFinalizada, onTermi
                 claveIdempotencia: claveRef.current,
                 ...(descuentoC !== 0 && { montoACobrar: montoC / 100 }),
             });
-            setResultado(venta);
             onOcupado?.(false);
+            avisar(`Cuenta de ${cuenta.cliente} finalizada`, { destacado: formatoPrecio.format(venta.total) });
             onFinalizada();
+            onTerminar();
         } catch (err) {
             setError(err.timeout ? `${err.message} Podés volver a tocar Finalizar: no se duplica.` : err.message);
             setGuardando(false);

@@ -44,10 +44,19 @@
 }
 
 /*! general  */
+/* Sin desborde horizontal: es lo que permitía "alejar" la pantalla en el celular.
+   El zoom para acercar sigue funcionando (minimum-scale=1 en index.html). */
+html,
+body {
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
 body {
     font-family: Arial, sans-serif;
     background-color: var(--bg);
-    max-width: 100vw;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 
@@ -1437,4 +1446,303 @@ body {
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+}
+
+
+/*! AVISOS FLOTANTES (se desvanecen solos) */
+.avisos {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 100;
+    display: grid;
+    gap: 8px;
+    width: min(420px, calc(100vw - 24px));
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.aviso {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+    color: #fff;
+    font: inherit;
+    font-family: system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+    pointer-events: auto;
+    animation: aviso-entra .2s ease-out;
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.aviso--exito { background: #15803d; }
+.aviso--error { background: #b91c1c; }
+.aviso--info { background: #1d4ed8; }
+
+.aviso--saliendo {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+.aviso__destacado {
+    font-size: 1.35rem;
+    white-space: nowrap;
+}
+
+@keyframes aviso-entra {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aviso { animation: none; transition: none; }
+}
+
+
+/*! COBRO RÁPIDO */
+.link-btn {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--acento);
+    font: inherit;
+    font-size: .9rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.cobro__monto {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--bg);
+    text-align: center;
+}
+
+.cobro__monto strong {
+    font-size: 2rem;
+}
+
+.cobro__monto .link-btn {
+    justify-self: center;
+}
+
+.cobro__ajuste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cobro__ajuste input {
+    flex: 1 1 120px;
+    min-width: 0;
+}
+
+.cobro__metodos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.cobro__metodo {
+    min-height: 52px;
+    padding: 10px 6px;
+    border: 2px solid var(--borde);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cobro__metodo:hover {
+    border-color: var(--acento);
+}
+
+.cobro__metodo--on {
+    border-color: var(--acento);
+    background: var(--acento);
+    color: #fff;
+}
+
+.cobro__links {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cobro__resultado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 1.3rem;
+}
+
+.cobro__resultado--vuelto {
+    background: rgba(21, 128, 61, .12);
+    color: #15803d;
+}
+
+.cobro__resultado--falta {
+    background: rgba(220, 38, 38, .1);
+    color: #dc2626;
+}
+
+.cobro__atajo {
+    text-align: right;
+}
+
+
+/*! ATAJOS DE TECLADO (punto de venta) */
+.atajos {
+    margin: -4px 0 12px;
+}
+
+kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--borde);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--card);
+    font-family: ui-monospace, monospace;
+    font-size: .75rem;
+}
+
+/* El que agrega Enter */
+.producto-tile--primero {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 2px var(--acento);
+}
+
+
+/*! MODO EDICIÓN DE PRODUCTOS */
+.edicion-input {
+    width: 100%;
+    min-width: 140px;
+    padding: 7px 9px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--texto);
+    font: inherit;
+}
+
+.edicion-input--num {
+    width: 110px;
+    min-width: 0;
+    text-align: right;
+}
+
+.edicion-input:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 1px;
+}
+
+.edicion-input--cambiado {
+    border-color: var(--acento);
+    background: rgba(37, 99, 235, .08);
+}
+
+.edicion-input[aria-invalid="true"],
+.fila--invalida .edicion-input--num:invalid {
+    border-color: #dc2626;
+}
+
+.fila--invalida td {
+    background: rgba(220, 38, 38, .06);
+}
+
+.tabla--edicion th,
+.tabla--edicion td {
+    padding: 8px 10px;
+}
+
+
+/*! CONTEO DE STOCK (compacto) */
+.tabla--conteo td:first-child {
+    white-space: normal;
+}
+
+.conteo-input--mas {
+    border-color: #15803d;
+}
+
+.conteo-input--menos {
+    border-color: #dc2626;
+}
+
+
+/*! ELIMINAR PRODUCTO */
+.lista-seleccion--alta {
+    max-height: min(50vh, 420px);
+}
+
+.item-seleccion__texto {
+    display: grid;
+    gap: 2px;
+}
+
+.confirmar-eliminar {
+    display: grid;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid #dc2626;
+    border-radius: 10px;
+    background: rgba(220, 38, 38, .06);
+}
+
+
+/*! MODALES EN CELULAR: hoja desde abajo, botones siempre a mano */
+@media (max-width: 560px) {
+    .modal-fondo {
+        place-items: end stretch;
+        padding: 0;
+    }
+
+    .modal {
+        max-width: none;
+        max-height: 92dvh;
+        padding: 18px 16px 0;
+        border-radius: 16px 16px 0 0;
+    }
+
+    .modal .form__acciones {
+        position: sticky;
+        bottom: 0;
+        margin: 8px -16px 0;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--borde);
+        background: var(--card);
+    }
+
+    .modal .form__acciones > button {
+        flex: 1;
+    }
+
+    .modal .form > p:last-child,
+    .modal .cobro__atajo {
+        padding-bottom: 12px;
+    }
+
+    .tabla th,
+    .tabla td {
+        padding: 10px 10px;
+    }
+
+    .tabla--conteo .conteo-input {
+        width: 90px;
+    }
 }

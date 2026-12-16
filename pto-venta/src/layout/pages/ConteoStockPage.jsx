@@ -1,25 +1,31 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAvisos } from '../../context/AvisosContext';
 import { useProductos } from '../../hooks/useProductos';
 import { guardarConteoStock } from '../../api/movimientosApi';
 import PantallaCarga from '../PantallaCarga'; 
-import {redondear, conSigno } from "../../utils/formato"
+import { redondear, conSigno } from "../../utils/formato";
+
+const orden = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
 
 export default function ConteoStockPage() {
     const { empresaActiva, empresaActivaId } = useAuth();
     const navigate = useNavigate();
     const { productos, cargando, primeraCarga, error, recargar } = useProductos();
+    const { avisar } = useAvisos();
 
     const [valores, setValores] = useState({}); // { [productoId]: string }
     const [busqueda, setBusqueda] = useState('');
     const [guardando, setGuardando] = useState(false);
     const [errorGuardado, setErrorGuardado] = useState(null);
-    const [exito, setExito] = useState(null);
 
     // Solo los que controlan stock: servicios y combos no tienen qué contar
-    const stockeables = useMemo(() => productos.filter((p) => p.stockeable), [productos]);
+    const stockeables = useMemo(
+        () => productos.filter((p) => p.stockeable).sort((a, b) => orden.compare(a.nombre, b.nombre)),
+        [productos]
+    );
 
     const todas = useMemo(() => stockeables.map((p) => {
         const crudo = valores[p._id];
@@ -47,7 +53,6 @@ export default function ConteoStockPage() {
 
     const cambiarValor = (id, valor) => {
         setValores((vs) => ({ ...vs, [id]: valor }));
-        setExito(null);
     };
 
     // Enter pasa al siguiente casillero, cómodo para contar de corrido
@@ -67,16 +72,14 @@ export default function ConteoStockPage() {
         if (bloqueado || cambios.length === 0 || hayInvalidos) return;
         setGuardando(true);
         setErrorGuardado(null);
-        setExito(null);
         try {
             const r = await guardarConteoStock(
                 empresaActivaId,
                 cambios.map((f) => ({ producto: f.p._id, stockContado: f.nuevo }))
             );
-            setExito(
-                r.ajustados === 0
-                    ? 'No había diferencias para guardar.'
-                    : `Conteo guardado: ${r.ajustados} producto(s) ajustado(s).`
+            avisar(
+                r.ajustados === 0 ? 'No había diferencias para guardar' : `Conteo guardado: ${r.ajustados} producto(s) ajustado(s)`,
+                { tipo: r.ajustados === 0 ? 'info' : 'exito' }
             );
             setValores({});
             await recargar();
@@ -118,43 +121,31 @@ export default function ConteoStockPage() {
                     />
 
                     <div className="tabla-contenedor">
-                        <table className="tabla">
+                        <table className="tabla tabla--conteo">
                             <thead>
                                 <tr>
                                     <th>Producto</th>
-                                    <th>Categoría</th>
-                                    <th className="num">Stock actual</th>
+                                    <th className="num">Stock</th>
                                     <th className="num">Nuevo stock</th>
-                                    <th className="num">Diferencia</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {visibles.map(({ p, invalido, diferencia }) => (
                                     <tr key={p._id}>
                                         <td>{p.nombre}</td>
-                                        <td>{p.categoria || '—'}</td>
                                         <td className="num">{p.stock}</td>
                                         <td className="num">
                                             <input
-                                                className="conteo-input" type="number" min="0" step="any" inputMode="decimal"
+                                                className={`conteo-input${diferencia > 0 ? ' conteo-input--mas' : diferencia < 0 ? ' conteo-input--menos' : ''}`}
+                                                type="number" min="0" step="any" inputMode="decimal"
                                                 placeholder={String(p.stock)}
                                                 value={valores[p._id] ?? ''}
                                                 onChange={(e) => cambiarValor(p._id, e.target.value)}
                                                 onKeyDown={alTeclear}
                                                 aria-label={`Nuevo stock de ${p.nombre}`}
                                                 aria-invalid={invalido}
+                                                title={diferencia ? `Diferencia ${conSigno(diferencia)}` : undefined}
                                             />
-                                        </td>
-                                        <td className="num">
-                                            {invalido ? (
-                                                <span className="dif--menos">Inválido</span>
-                                            ) : diferencia === null ? (
-                                                <span className="dif--vacio">—</span>
-                                            ) : (
-                                                <span className={diferencia > 0 ? 'dif--mas' : diferencia < 0 ? 'dif--menos' : 'dif--cero'}>
-                                                    {conSigno(diferencia)}
-                                                </span>
-                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -163,7 +154,6 @@ export default function ConteoStockPage() {
                     </div>
 
                     {errorGuardado && <p className="error-msg">{errorGuardado}</p>}
-                    {exito && <p className="exito-msg">{exito}</p>}
 
                     <div className="barra-guardado">
                         <span>
