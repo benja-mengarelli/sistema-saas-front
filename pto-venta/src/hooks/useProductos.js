@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { listarProductos } from '../api/productosApi';
+import { alCambiarStock, n } from '../api/base';
 
 export function useProductos() {
     const { empresaActivaId } = useAuth();
@@ -26,9 +27,12 @@ export function useProductos() {
 
     useEffect(() => { recargar(); }, [recargar]);
 
-    return { productos, cargando, primeraCarga, error, recargar };
-}
+    // Después de una venta, devolución, anulación o compra, la api avisa qué stocks
+    // cambiaron: se parchean acá, sin volver a descargar el catálogo entero.
+    useEffect(() => alCambiarStock((cambios) => {
+        const porId = new Map(cambios.map((c) => [c.producto_id, n(c.stock)]));
+        setProductos((lista) => lista.map((p) => (porId.has(p._id) ? { ...p, stock: porId.get(p._id) } : p)));
+    }), []);
 
-export function agregarProducto() {
-    
+    return { productos, cargando, primeraCarga, error, recargar };
 }

@@ -1,47 +1,39 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useOperador } from '../../context/OperadorContext';
 import Tarjeta from '../../components/Tarjeta';
 import { BOXES } from '../../config/dashboardBoxes';
+import { etiquetaRol } from '../../utils/roles';
 
 export default function DashboardPage() {
-    const { user, datos, empresas, empresaActiva, logout } = useAuth();
+    const { empresas, empresaActiva, logout } = useAuth();
+    const { operador, salir } = useOperador();
     const navigate = useNavigate();
 
-    const nombre = datos?.nombre || user?.displayName || user?.email;
-
-
-    // Cuando exista el rol del operador:
-    // const bloqueado = (box) => !box.roles.includes(rolOperador);
-    const bloqueado = () => false;
+    const rol = operador?.rol;
+    const visibles = BOXES.filter((b) => !rol || b.roles.includes(rol));
 
     return (
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div>
-                    <h1>{empresaActiva?.nombre || empresaActiva?.id}</h1>
-                    <p>Hola, {nombre}</p>
+                    <h1>{empresaActiva?.nombre}</h1>
+                    {operador && <p>{operador.nombre} · {etiquetaRol(rol)}</p>}
                 </div>
                 <div className="pantalla__acciones">
-
+                    {operador && <button type="button" className="btn-sec" onClick={salir}>Cambiar operador</button>}
                     {empresas.length > 1 && (
                         <button type="button" className="btn-sec" onClick={() => navigate('/empresas')}>
                             Cambiar empresa
                         </button>
                     )}
-
                     <button type="button" className="btn-sec" onClick={logout}>Salir</button>
                 </div>
             </header>
 
             <main className="tarjetas">
-                {BOXES.map((box) => (
-                    <Tarjeta
-                        key={box.id}
-                        icono={box.icono}
-                        label={box.label}
-                        bloqueado={bloqueado(box)}
-                        onClick={() => navigate(box.path)}
-                    />
+                {visibles.map((box) => (
+                    <Tarjeta key={box.id} icono={box.icono} label={box.label} onClick={() => navigate(box.path)} />
                 ))}
             </main>
         </div>

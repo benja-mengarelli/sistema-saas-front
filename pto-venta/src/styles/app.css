@@ -1746,3 +1746,23 @@ kbd {
         width: 90px;
     }
 }
+
+/* ---------- Operador: teclado de PIN, chip y alta de empresa ---------- */
+.modal--pin { max-width: 360px; }
+.pin { display: flex; flex-direction: column; gap: 12px; }
+.pin__input {
+    font-size: 1.8rem; text-align: center; letter-spacing: 0.5em;
+    padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--texto);
+}
+.pin__teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pin__tecla { min-height: 56px; font-size: 1.3rem; }
+.pin__pie { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn-link {
+    background: none; border: none; padding: 4px 0; cursor: pointer;
+    color: var(--primario); text-decoration: underline; font: inherit; font-size: 0.9rem;
+}
+.operador-chip { white-space: nowrap; }
+.form--angosto { max-width: 420px; }
+.campo--check { flex-direction: row; align-items: center; gap: 8px; }
+.cc-card:disabled { cursor: default; opacity: 0.85; }

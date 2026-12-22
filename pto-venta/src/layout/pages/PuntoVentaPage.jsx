@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useOperador } from '../../context/OperadorContext';
 import { useCaja } from '../../hooks/useCaja';
 import { useProductos } from '../../hooks/useProductos';
 import { useCarrito } from '../../hooks/useCarrito';
@@ -20,6 +21,7 @@ import VentasCaja from '../../components/pos/VentaCaja';
 
 export default function PuntoVentaPage() {
     const { empresaActiva, empresaActivaId } = useAuth();
+    const { operador, salir } = useOperador();
     const navigate = useNavigate();
     const { caja, resumen, primeraCarga: cargandoCaja, error: errorCaja, recargar: recargarCaja } = useCaja();
     const { productos, primeraCarga: cargandoProductos, error: errorProductos, recargar: recargarProductos } = useProductos();
@@ -73,8 +75,7 @@ export default function PuntoVentaPage() {
         setUltimoId(null);
         setPanelAbierto(false);
         cerrarCobro(); // el resultado (y el vuelto) se muestra en un aviso, sin pantalla intermedia
-        recargarCaja();
-        recargarProductos();
+        recargarCaja(); // el stock no se recarga: la venta ya devolvió los stocks que cambiaron
     };
 
     const abrirAgregarCC = () => {
@@ -88,8 +89,7 @@ export default function PuntoVentaPage() {
         carrito.vaciar();
         setUltimoId(null);
         setPanelAbierto(false);
-        recargarProductos(); // el stock ya salió
-        recargarCuentas();
+        recargarCuentas(); // el stock ya llegó actualizado con la respuesta
         cerrarAgregarCC();
     };
 
@@ -127,6 +127,11 @@ export default function PuntoVentaPage() {
                         <p>{empresaActiva?.nombre || empresaActiva?.id}</p>
                     </div>
                 </div>
+                {operador && (
+                    <button type="button" className="btn-sec operador-chip" onClick={salir} title="Cambiar operador">
+                        👤 {operador.nombre}
+                    </button>
+                )}
                 <div className="modo" role="group" aria-label="Modo">
                     <button type="button" className={modo === 'VENTA' ? 'modo__btn modo__btn--on' : 'modo__btn'}
                         aria-pressed={modo === 'VENTA'} onClick={() => setModo('VENTA')}>Venta</button>
@@ -227,7 +232,7 @@ export default function PuntoVentaPage() {
                     titulo="Ventas de la caja" ancho cerrable={!ocupado}
                     onCerrar={() => { setOcupado(false); setVerVentas(false); }}
                 >
-                    <VentasCaja onOcupado={setOcupado} onCambio={() => { recargarCaja(); recargarProductos(); recargarCuentas(); }} />
+                    <VentasCaja onOcupado={setOcupado} onCambio={() => { recargarCaja(); recargarCuentas(); }} />
                 </Modal>
             )}
         </div>

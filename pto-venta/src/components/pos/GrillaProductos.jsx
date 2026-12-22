@@ -35,6 +35,7 @@ export default function GrillaProductos({
 
     const visibles = useMemo(() => productos
         .filter((p) =>
+            p.tipo !== 'INSUMO' && // los insumos no se venden sueltos
             (activa === 'Todos' || (p.categoria || SIN_CATEGORIA) === activa) &&
             (!termino || p.nombre.toLowerCase().includes(termino)))
         .sort((a, b) => orden.compare(a.nombre, b.nombre)),

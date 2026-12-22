@@ -1,106 +1,47 @@
-import { useState } from "react";
-import { login, register } from "../../services/login.service.js";
+import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 
-
-
+// Login de la cuenta del local (mail + contraseña de Supabase Auth).
+// No hay registro: las cuentas se crean desde el panel de Supabase.
 export default function LoginPage() {
-    /* const [modoRegistro, setModoRegistro] = useState(false);
-    const [nombre, setNombre] = useState(""); */
-    const [email, setEmail] = useState("");
-    const [pass, setPass] = useState("");
+    const { login } = useAuth();
+    const [email, setEmail] = useState('');
+    const [pass, setPass] = useState('');
     const [error, setError] = useState(null);
-    const [cargandoAuth, setCargandoAuth] = useState(false)
+    const [entrando, setEntrando] = useState(false);
 
-    const hacerLogin = async () => {
-        try {
-            setCargandoAuth(true);
-            await login(email, pass);
-        } catch (e) {
-            setError(e.message);
-            alert("Error al iniciar sesión: " + e.message);
-        } finally {
-            setCargandoAuth(false);
-        }
-    };
-
-/*     const hacerRegistro = async () => {
-        try {
-            setCargandoAuth(true);
-            await register(nombre, email, pass, imagen);
-        } catch (e) {
-            setError(e.message);
-            alert("Error al registrar usuario: " + e.message);
-        } finally {
-            setCargandoAuth(false);
-        }
-    }; */
-
-    const handleSubmit = (e) => {
+    const enviar = async (e) => {
         e.preventDefault();
-        hacerLogin();
+        if (entrando) return;
+        setError(null);
+        setEntrando(true);
+        try {
+            await login(email, pass);
+            // No hace falta navegar: al cambiar la sesión, RutaPublica redirige sola
+        } catch (err) {
+            setError(err.message);
+            setEntrando(false);
+        }
     };
-    /* modoRegistro ? hacerRegistro() : */ 
-
 
     return (
         <div className="modal-fondo">
             <div className="modal-caja">
-                <h2>Iniciar Sesión</h2> {/* modoRegistro ? "Registrarse" :  */}
-
-                <form onSubmit={handleSubmit}>
-                    {/* {modoRegistro && (
-                        <input
-                            type="text"
-                            placeholder="Nombre"
-                            value={nombre}
-                            onChange={(e) => setNombre(e.target.value)}
-                            required minLength={1} maxLength={8}
-                        />
-                    )} */}
+                <h2>Iniciar sesión</h2>
+                <form onSubmit={enviar}>
                     <input
-                        type="email"
-                        placeholder="Email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
+                        type="email" placeholder="Mail" autoComplete="username"
+                        value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus
                     />
-
                     <input
-                        type="password"
-                        placeholder="Contraseña"
-                        value={pass}
-                        onChange={(e) => setPass(e.target.value)}
-                        required minLength={6} maxLength={12}
+                        type="password" placeholder="Contraseña" autoComplete="current-password"
+                        value={pass} onChange={(e) => setPass(e.target.value)} required minLength={6}
                     />
-                    {/* {modoRegistro && (
-                        <div className="imagen-login">
-                        {options.map((opt) => (
-                            <button
-                                key={opt.id}
-                                type="button"
-                                className={imagen === opt.src ? "seleccionada" : "none"}
-                                onClick={() => setImagen(opt.src)}
-                            >
-                                <img src={opt.src} alt={opt.label} style={{width: "50px", height: "50px"}} />
-                            </button>
-                        ))}
-                    </div>
-                    )} */}
-                    
-
-                    {error && <p className="error">{error}</p>}
-
-                    <button type="submit" className="btn-login">
-                        Entrar
-                        {/* {modoRegistro ? "Crear cuenta" : "Entrar"} */}
+                    {error && <p className="error-msg">{error}</p>}
+                    <button type="submit" className="btn-login" disabled={entrando}>
+                        {entrando ? 'Entrando…' : 'Entrar'}
                     </button>
                 </form>
-
-                {/* <p className="link" onClick={() => setModoRegistro(!modoRegistro)}>
-                    {modoRegistro
-                        ? "¿Ya tenés cuenta? Iniciar sesión"
-                        : "¿No tenés cuenta? Registrate acá"}
-                </p> */}
             </div>
         </div>
     );

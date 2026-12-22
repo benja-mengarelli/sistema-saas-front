@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { OperadorProvider } from './context/OperadorContext';
 import { AvisosProvider } from './context/AvisosContext';
 import { RutaPublica, RutaProtegida } from './components/guards';
 import LoginPage from './layout/pages/Login.jsx';
@@ -11,10 +12,12 @@ import MovimientosStockPage from './layout/pages/MovimientoStockPage.jsx';
 import ComprasPage from "./layout/pages/ComprasPage"
 import PuntoVentaPage from "./layout/pages/PuntoVentaPage"
 import CajasPage from "./layout/pages/CajasPage.jsx"
+import OperadoresPage from './layout/pages/OperadoresPage.jsx';
 
 function App() {
     return (
         <AuthProvider>
+            <OperadorProvider>
             <AvisosProvider>
             <BrowserRouter>
                 <Routes>
@@ -34,12 +37,14 @@ function App() {
                         <Route path="/compras" element={<ComprasPage />} />
                         <Route path="/punto-venta" element={<PuntoVentaPage />} />
                         <Route path="/cajas" element={<CajasPage />} />
+                        <Route path="/operadores" element={<OperadoresPage />} />
                     </Route>
 
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
             </BrowserRouter>
             </AvisosProvider>
+            </OperadorProvider>
         </AuthProvider>
     );
 }

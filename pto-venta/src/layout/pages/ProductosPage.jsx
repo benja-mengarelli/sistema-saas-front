@@ -10,6 +10,7 @@ import ProductoForm from '../../components/productos/ProductoForm';
 import ComboForm from '../../components/productos/ComboForm';
 import EliminarProducto from '../../components/productos/EliminarProducto';
 import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
+import { descargarExportProductos } from '../../utils/exportarProductos';
 
 const SIN_CATEGORIA = 'Sin categoría';
 const orden = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -148,6 +149,15 @@ export default function ProductosPage() {
                     </div>
                 </div>
                 <div className="pantalla__acciones">
+                    {!editando && (
+                        <button
+                            type="button" className="btn-sec" disabled={productos.length === 0}
+                            onClick={() => avisar(`Descargado: ${descargarExportProductos(productos)} producto(s)`, { tipo: 'info' })}
+                            title="Descarga un JSON con el catálogo actual"
+                        >
+                            ⬇️ Exportar JSON
+                        </button>
+                    )}
                     <button
                         type="button" className={editando ? 'btn-prim' : 'btn-sec'}
                         onClick={alternarEdicion} aria-pressed={editando}
