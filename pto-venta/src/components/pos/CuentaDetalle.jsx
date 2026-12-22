@@ -51,11 +51,11 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
     return (
         <section className="cc-detalle">
             <div className="cc-detalle__cab">
-                <button type="button" className="btn-sec" onClick={onVolver} aria-label="Volver a las cuentas">←</button>
+                <button type="button" className="btn-sec" onClick={onVolver}>← Cuentas</button>
                 <h2>{cuenta.cliente}</h2>
             </div>
 
-            <div className="resumen">
+            <div className="resumen resumen--cc">
                 <div className="resumen-fila"><span>Total consumido</span><span>{formatoPrecio.format(cuenta.totalCargos)}</span></div>
                 <div className="resumen-fila"><span>Pagado</span><span>{formatoPrecio.format(cuenta.totalPagado)}</span></div>
                 <div className="resumen-fila resumen-fila--total"><span>Saldo</span><span>{formatoPrecio.format(cuenta.saldo)}</span></div>
@@ -63,10 +63,10 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
 
             {abierta && (
                 <div className="form__acciones">
-                    <button type="button" className="btn-sec" disabled={cuenta.saldo <= 0} onClick={() => setModal('pago')}>
+                    <button type="button" className="btn-sec btn-cc" disabled={cuenta.saldo <= 0} onClick={() => setModal('pago')}>
                         Registrar pago
                     </button>
-                    <button type="button" className="btn-prim" onClick={() => setModal('finalizar')}>
+                    <button type="button" className="btn-prim btn-exito" onClick={() => setModal('finalizar')}>
                         Finalizar
                     </button>
                 </div>
@@ -85,8 +85,10 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
                         </div>
                         <ul className="venta-lineas">
                             {v.productos.map((p) => (
-                                <li key={String(p.producto)} className="venta-linea">
-                                    <span>{p.cantidad} × {p.nombre} · {formatoPrecio.format(p.subtotal)}</span>
+                                <li key={String(p.producto)} className="venta-linea cc-linea">
+                                    <span className="cc-linea__cant">{p.cantidad}×</span>
+                                    <span className="cc-linea__nombre">{p.nombre}</span>
+                                    <span className="cc-linea__precio">{formatoPrecio.format(p.subtotal)}</span>
                                     {abierta && (
                                         <button type="button" className="btn-sec btn-chico" onClick={() => abrirDevolucion(v, p)}>
                                             Devolver

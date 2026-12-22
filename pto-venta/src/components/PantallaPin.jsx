@@ -8,7 +8,7 @@ const PIN_VALIDO = /^\d{4,6}$/;
 
 // Teclado numérico: sirve con el dedo en táctil y con el teclado físico en PC
 // (el input recibe las teclas; los botones son para la pantalla táctil).
-function TecladoPin({ valor, onCambio, onEnviar, deshabilitado, etiqueta }) {
+export function TecladoPin({ valor, onCambio, onEnviar, deshabilitado, etiqueta }) {
     const tocar = (t) => {
         if (t === 'borrar') return onCambio(valor.slice(0, -1));
         if (t === 'ok') return onEnviar();

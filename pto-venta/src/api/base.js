@@ -67,14 +67,34 @@ export async function rpc(funcion, args = {}) {
     return data;
 }
 
-// Escritura hecha por el operador del turno: agrega p_sesion
-export function conTurno(funcion, args = {}) {
+// --- PIN del encargado ------------------------------------------------------
+// Las acciones de encargado (anular, editar productos, ajustar stock, compras,
+// operadores) piden SIEMPRE el PIN de un encargado. Si falta, la base responde 428.
+// OperadorContext registra acá la función que abre el teclado y confirma el PIN:
+// devuelve true si se confirmó, false si se canceló.
+let pedirPinEncargado = null;
+export const registrarPedidoPin = (fn) => { pedirPinEncargado = fn; return () => { pedirPinEncargado = null; }; };
+
+// Escritura hecha por el operador del turno: agrega p_sesion.
+// Si la base pide el PIN del encargado, lo pide, confirma y repite la acción una vez.
+export async function conTurno(funcion, args = {}) {
     if (!sesionTurno) {
         const e = new Error('Ingresá tu PIN de operador');
         e.status = 401;
-        return Promise.reject(e);
+        throw e;
     }
-    return rpc(funcion, { p_sesion: sesionTurno, ...args });
+    try {
+        return await rpc(funcion, { p_sesion: sesionTurno, ...args });
+    } catch (e) {
+        if (e.status !== 428 || !pedirPinEncargado) throw e;
+        const confirmado = await pedirPinEncargado();
+        if (!confirmado) {
+            const cancelado = new Error('Cancelado: hace falta el PIN de un encargado');
+            cancelado.status = 428;
+            throw cancelado;
+        }
+        return rpc(funcion, { p_sesion: sesionTurno, ...args });
+    }
 }
 
 // --- Utilidades de forma ---------------------------------------------------

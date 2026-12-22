@@ -21,6 +21,10 @@ export async function hayOperadores(empresaId) {
 export const iniciarTurno = (empresaId, pin) => rpc('iniciar_turno', { p_empresa: empresaId, p_pin: pin });
 export const cerrarTurno = (sesion) => rpc('cerrar_turno', { p_sesion: sesion });
 
+// PIN de un encargado → habilita las acciones de encargado en este turno por 90 segundos.
+// Devuelve { encargado, segundos } o null si el PIN no es de un encargado.
+export const confirmarEncargado = (sesion, pin) => rpc('confirmar_encargado', { p_sesion: sesion, p_pin: pin });
+
 // Primer encargado de la empresa: todavía no hay turno que mandar
 export const crearPrimerEncargado = (empresaId, nombre, pin) =>
     rpc('guardar_operador', {

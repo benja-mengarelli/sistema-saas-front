@@ -94,7 +94,7 @@ export default function ConteoStockPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={volver} aria-label="Volver a productos">←</button>
+                    <button type="button" className="btn-sec" onClick={volver}>← Productos</button>
                     <div>
                         <h1>Conteo de stock</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id}</p>

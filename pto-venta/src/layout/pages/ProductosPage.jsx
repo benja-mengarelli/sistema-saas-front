@@ -11,6 +11,7 @@ import ComboForm from '../../components/productos/ComboForm';
 import EliminarProducto from '../../components/productos/EliminarProducto';
 import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
 import { descargarExportProductos } from '../../utils/exportarProductos';
+import BotonInicio from '../../components/BotonInicio';
 
 const SIN_CATEGORIA = 'Sin categoría';
 const orden = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -142,7 +143,7 @@ export default function ProductosPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={volver} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={volver} />
                     <div>
                         <h1>Productos</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id}</p>

@@ -158,12 +158,29 @@ const aCuentaResumen = (c) => ({
 });
 
 export async function listarCuentas(empresaId) {
-    const filas = await consultar(
-        supabase.from('cuentas_corrientes_resumen').select('*')
-            .eq('empresa_id', empresaId).eq('estado', 'ABIERTA')
-            .order('cliente')
-    );
-    return filas.map(aCuentaResumen);
+    const [filas, consumos] = await Promise.all([
+        consultar(
+            supabase.from('cuentas_corrientes_resumen').select('*')
+                .eq('empresa_id', empresaId).eq('estado', 'ABIERTA')
+                .order('cliente')
+        ),
+        // Lo consumido sin cobrar, para mostrar en cada tarjeta qué lleva la cuenta
+        consultar(
+            supabase.from('ventas').select('cuenta_corriente_id, venta_items ( nombre, cantidad )')
+                .eq('empresa_id', empresaId).eq('estado', 'PENDIENTE').not('cuenta_corriente_id', 'is', null)
+        ),
+    ]);
+    const porCuenta = new Map();
+    for (const v of consumos) {
+        const items = porCuenta.get(v.cuenta_corriente_id) ?? new Map();
+        for (const it of v.venta_items) items.set(it.nombre, (items.get(it.nombre) || 0) + n(it.cantidad));
+        porCuenta.set(v.cuenta_corriente_id, items);
+    }
+    return filas.map((c) => ({
+        ...aCuentaResumen(c),
+        productos: [...(porCuenta.get(c.id) ?? new Map())].map(([nombre, cantidad]) => ({ nombre, cantidad }))
+            .sort((a, b) => b.cantidad - a.cantidad),
+    }));
 }
 
 export async function obtenerCuenta(empresaId, cuentaId) {

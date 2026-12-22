@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useOperador } from '../../context/OperadorContext';
 import Tarjeta from '../../components/Tarjeta';
 import { BOXES } from '../../config/dashboardBoxes';
-import { etiquetaRol } from '../../utils/roles';
+import RolChip from '../../components/RolChip';
 
 export default function DashboardPage() {
     const { empresas, empresaActiva, logout } = useAuth();
@@ -18,7 +18,7 @@ export default function DashboardPage() {
             <header className="pantalla__cabecera">
                 <div>
                     <h1>{empresaActiva?.nombre}</h1>
-                    {operador && <p>{operador.nombre} · {etiquetaRol(rol)}</p>}
+                    {operador && <p className="operador-linea">{operador.nombre} <RolChip rol={rol} /></p>}
                 </div>
                 <div className="pantalla__acciones">
                     {operador && <button type="button" className="btn-sec" onClick={salir}>Cambiar operador</button>}
@@ -31,9 +31,10 @@ export default function DashboardPage() {
                 </div>
             </header>
 
-            <main className="tarjetas">
+            <main className="tarjetas tarjetas--inicio">
                 {visibles.map((box) => (
-                    <Tarjeta key={box.id} icono={box.icono} label={box.label} onClick={() => navigate(box.path)} />
+                    <Tarjeta key={box.id} icono={box.icono} imagen={box.imagen} label={box.label} tam={box.tam} color={box.color}
+                        onClick={() => navigate(box.path)} />
                 ))}
             </main>
         </div>

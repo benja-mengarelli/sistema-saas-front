@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatoPrecio } from '../../utils/formato';
+import { formatoFechaHora, formatoPrecio } from '../../utils/formato';
 import CuentaDetalle from './CuentaDetalle';
 
 export default function CuentasCorrientes({ cuentas, cargando, error, onRecargar, hayCaja, onCajaCambio }) {
@@ -27,9 +27,27 @@ export default function CuentasCorrientes({ cuentas, cargando, error, onRecargar
         <ul className="cc-lista">
             {cuentas.map((c) => (
                 <li key={c._id}>
-                    <button type="button" className="cc-card" onClick={() => setSeleccion(c._id)}>
-                        <strong>{c.cliente}</strong>
-                        <span>{c.estado === 'PARCIAL' ? 'Con pagos' : 'Sin pagos'}</span>
+                    <button type="button" className={`cc-card cc-card--cuenta${c.estado === 'PARCIAL' ? ' cc-card--parcial' : ''}`}
+                        onClick={() => setSeleccion(c._id)}>
+                        <span className="cc-card__cab">
+                            <strong className="cc-card__cliente">{c.cliente}</strong>
+                            <span className={`estado estado--${c.estado === 'PARCIAL' ? 'parcial' : 'abierta'}`}>
+                                {c.estado === 'PARCIAL' ? 'Con pagos' : 'Sin pagos'}
+                            </span>
+                        </span>
+                        {c.abiertaEn && <span className="ayuda">Abierta {formatoFechaHora(c.abiertaEn)}</span>}
+                        {c.productos?.length > 0 && (
+                            <span className="cc-card__productos">
+                                {c.productos.slice(0, 4).map((p) => (
+                                    <span key={p.nombre} className="cc-prod"><b>{p.cantidad}×</b> {p.nombre}</span>
+                                ))}
+                                {c.productos.length > 4 && <span className="cc-prod cc-prod--mas">+{c.productos.length - 4} más</span>}
+                            </span>
+                        )}
+                        <span className="cc-card__totales">
+                            <span>Consumido <b>{formatoPrecio.format(c.totalCargos)}</b></span>
+                            {c.totalPagado > 0 && <span>Pagado <b className="dif--mas">{formatoPrecio.format(c.totalPagado)}</b></span>}
+                        </span>
                         <span className="cc-card__saldo">Debe {formatoPrecio.format(c.saldo)}</span>
                     </button>
                 </li>

@@ -7,6 +7,8 @@ import { listarOperadores, guardarOperador } from '../../api/operadoresApi';
 import Modal from '../../components/Modal';
 import PantallaCarga from '../PantallaCarga';
 import { ROLES, etiquetaRol } from '../../utils/roles';
+import BotonInicio from '../../components/BotonInicio';
+import RolChip from '../../components/RolChip';
 
 
 function OperadorForm({ operador, onGuardado, onCancelar, onOcupado }) {
@@ -102,7 +104,7 @@ export default function OperadoresPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={() => navigate('/dashboard')} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={() => navigate('/dashboard')} />
                     <div>
                         <h1>Operadores</h1>
                         <p>{empresaActiva?.nombre}</p>
@@ -120,9 +122,9 @@ export default function OperadoresPage() {
                 <ul className="cc-lista">
                     {operadores.map((o) => (
                         <li key={o.id}>
-                            <button type="button" className="cc-card" disabled={!esEncargado} onClick={() => setEditando(o)}>
+                            <button type="button" className={`cc-card op-card op-card--${o.rol}${o.activo ? '' : ' op-card--inactivo'}`} disabled={!esEncargado} onClick={() => setEditando(o)}>
                                 <strong>{o.nombre}</strong>
-                                <span>{etiquetaRol(o.rol)}</span>
+                                <RolChip rol={o.rol} />
                                 <span className={o.activo ? 'cc-card__saldo' : 'cc-card__saldo dif--menos'}>{o.activo ? 'Activo' : 'Inactivo'}</span>
                             </button>
                         </li>

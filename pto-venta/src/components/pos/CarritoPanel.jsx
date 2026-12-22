@@ -2,7 +2,7 @@ import { formatoPrecio } from '../../utils/formato';
 
 export default function CarritoPanel({
     lineas, total, cantidadTotal, hayCaja, disponible, abierto,
-    onSumar, onRestar, onQuitar, onVaciar, onCobrar, onAlternarPanel, onAgregarCC, onVerVentas
+    onSumar, onRestar, onQuitar, onVaciar, onCobrar, onAlternarPanel, onAgregarCC, onVerVentas, teclado
 }) {
     return (
         <div className="carrito">
@@ -62,17 +62,17 @@ export default function CarritoPanel({
                 {!hayCaja && <p className="ayuda">Abrí la caja para poder cobrar.</p>}
 
                 <div className="carrito__botones">
-                    <button type="button" className="btn-prim" onClick={onCobrar} disabled={!hayCaja || lineas.length === 0}>
-                        Cobrar
+                    <button type="button" className="btn-prim btn-exito btn-grande" onClick={onCobrar} disabled={!hayCaja || lineas.length === 0}>
+                        Cobrar {teclado && <kbd>F12</kbd>}
                     </button>
                     <button
-                        type="button" className="btn-sec"
+                        type="button" className="btn-sec btn-cc"
                         disabled={!hayCaja || lineas.length === 0}
                         onClick={onAgregarCC}
                     >
-                        Agregar a CC
+                        Agregar a CC {teclado && <kbd>F8</kbd>}
                     </button>
-                    <button type="button" className="btn-sec" onClick={onVaciar} disabled={lineas.length === 0}>Vaciar carrito</button>
+                    <button type="button" className="btn-sec btn-suave-peligro" onClick={onVaciar} disabled={lineas.length === 0}>Vaciar carrito</button>
                     <button type="button" className="btn-sec carrito__ventas" onClick={onVerVentas} disabled={!hayCaja}>
                         Ver ventas de la caja
                     </button>

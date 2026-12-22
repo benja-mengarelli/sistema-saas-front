@@ -18,6 +18,7 @@ export const AuthProvider = ({ children }) => {
     const [empresaActivaId, setEmpresaActivaId] = useState(null);
     const [sesionLista, setSesionLista] = useState(false);
     const [empresasListas, setEmpresasListas] = useState(false);
+    const [errorEmpresas, setErrorEmpresas] = useState(null);
 
     // 1) Escuchar la sesión. Ojo: dentro de onAuthStateChange no se hacen consultas
     //    a Supabase (puede trabarse); solo se guarda el usuario y el efecto 2 hace el resto.
@@ -37,11 +38,25 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     // 2) Con un usuario, leer sus empresas
+    const consultarMiembros = (uid) => supabase
+        .from('miembros')
+        .select('rol, empresa:empresa_id ( id, nombre, slug )')
+        .eq('user_id', uid).eq('activo', true);
+
     const cargarEmpresas = useCallback(async (uid) => {
-        const { data, error } = await supabase
-            .from('miembros')
-            .select('rol, empresa:empresa_id ( id, nombre, slug )')
-            .eq('user_id', uid).eq('activo', true);
+        // Al recargar, la sesión puede estar renovando su token: si la consulta falla
+        // o vuelve vacía, se espera a la sesión y se reintenta antes de creer que
+        // la cuenta no tiene empresas (si no, se mostraría "crear empresa" por error).
+        let data = null;
+        let error = null;
+        for (let intento = 0; intento < 3; intento++) {
+            if (intento > 0) {
+                await new Promise((r) => setTimeout(r, 600 * intento));
+                await supabase.auth.getSession();
+            }
+            ({ data, error } = await consultarMiembros(uid));
+            if (!error && data.length > 0) break;
+        }
         if (error) throw error;
         const lista = data
             .filter((m) => m.empresa)
@@ -67,8 +82,10 @@ export const AuthProvider = ({ children }) => {
         }
         let vigente = true;
         setEmpresasListas(false);
+        setErrorEmpresas(null);
         cargarEmpresas(user.id)
-            .catch((e) => { console.error('Error al cargar empresas:', e); if (vigente) setEmpresas([]); })
+            // Un error NO es "no tenés empresas": se muestra el error con Reintentar
+            .catch((e) => { console.error('Error al cargar empresas:', e); if (vigente) setErrorEmpresas(e.message || 'No se pudieron cargar tus empresas'); })
             .finally(() => { if (vigente) setEmpresasListas(true); });
         return () => { vigente = false; };
     }, [user, sesionLista, cargarEmpresas]);
@@ -78,7 +95,16 @@ export const AuthProvider = ({ children }) => {
         setEmpresaActivaId(empresaId);
     };
 
-    const recargarEmpresas = () => (user ? cargarEmpresas(user.id) : Promise.resolve([]));
+    const recargarEmpresas = async () => {
+        if (!user) return [];
+        setErrorEmpresas(null);
+        try {
+            return await cargarEmpresas(user.id);
+        } catch (e) {
+            setErrorEmpresas(e.message || 'No se pudieron cargar tus empresas');
+            return [];
+        }
+    };
 
     const login = async (email, pass) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pass });
@@ -109,6 +135,7 @@ export const AuthProvider = ({ children }) => {
                 empresaActiva,
                 cambiarEmpresaActiva,
                 recargarEmpresas,
+                errorEmpresas,
                 cargando,
                 login,
                 logout,

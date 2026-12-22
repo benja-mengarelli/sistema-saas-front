@@ -5,6 +5,7 @@ import { listarCajas } from '../../api/cajasApi';
 import { formatoPrecio } from '../../utils/formato';
 import PantallaCarga from '../PantallaCarga';
 import CajaDetalle from '../../components/cajas/CajaDetalle';
+import BotonInicio from '../../components/BotonInicio';
 
 const fechaCaja = (f) => new Date(f).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
@@ -33,7 +34,7 @@ export default function CajasPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={() => navigate('/dashboard')} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={() => navigate('/dashboard')} />
                     <div>
                         <h1>Cajas</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id} · últimos 15 días</p>

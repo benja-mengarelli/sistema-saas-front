@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatoPrecio } from '../../utils/formato';
 import { conPunteroFino } from '../../utils/dispositivo';
+import { iconoProducto } from '../../utils/iconoProducto';
 
 const SIN_CATEGORIA = 'Sin categoría';
 const orden = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -64,30 +65,27 @@ export default function GrillaProductos({
 
     return (
         <>
-            <div className="cat-boxes">
-                {categorias.map((c) => (
-                    <button
-                        key={c} type="button"
-                        className={`cat-box${c === activa ? ' cat-box--activa' : ''}`}
-                        onClick={() => setCategoria(c)}
-                    >
-                        {c}
-                    </button>
-                ))}
+            <div className="pv-filtros">
+                <select
+                    className="pv-categoria" value={activa} onChange={(e) => setCategoria(e.target.value)}
+                    aria-label="Categoría"
+                >
+                    {categorias.map((c) => <option key={c} value={c}>{c === 'Todos' ? 'Todas las categorías' : c}</option>)}
+                </select>
+                <div className="pv-buscador">
+                    <input
+                        ref={buscadorRef}
+                        type="search" className="buscador" placeholder="Buscar producto…"
+                        value={busqueda} onChange={(e) => setBusqueda(e.target.value)} onKeyDown={alTeclear}
+                        autoFocus={conPunteroFino()} aria-label="Buscar producto"
+                    />
+                    {conPunteroFino() && (
+                        <span className="pv-buscador__atajos" aria-hidden="true">
+                            {busqueda ? <><kbd>Enter</kbd> agrega <kbd>Esc</kbd> borra</> : <><kbd>3*coca</kbd> <kbd>+</kbd><kbd>−</kbd></>}
+                        </span>
+                    )}
+                </div>
             </div>
-
-            <input
-                ref={buscadorRef}
-                type="search" className="buscador" placeholder="Buscar producto…"
-                value={busqueda} onChange={(e) => setBusqueda(e.target.value)} onKeyDown={alTeclear}
-                autoFocus={conPunteroFino()} aria-label="Buscar producto"
-            />
-            {conPunteroFino() && (
-                <p className="ayuda atajos">
-                    <kbd>Enter</kbd> agrega · <kbd>3*coca</kbd> agrega 3 · <kbd>+</kbd>/<kbd>−</kbd> último ·{' '}
-                    <kbd>F12</kbd> o <kbd>Enter</kbd> vacío cobra · <kbd>F8</kbd> a CC · <kbd>F4</kbd> Venta/CC
-                </p>
-            )}
 
             {visibles.length === 0 ? (
                 <p className="vacio">No hay productos para mostrar.</p>
@@ -95,13 +93,16 @@ export default function GrillaProductos({
                 <div className="productos-grid">
                     {visibles.map((p) => {
                         const disp = disponible(p);
+                        const icono = iconoProducto(p);
                         return (
                             <button
                                 key={p._id} type="button"
-                                className={`producto-tile${p === primero ? ' producto-tile--primero' : ''}`}
+                                className={`producto-tile producto-tile--${(p.tipo || 'REVENTA').toLowerCase()}${p === primero ? ' producto-tile--primero' : ''}`}
                                 disabled={restante(p) <= 0} onClick={() => onAgregar(p, 1)}
                             >
+                                {icono && <img className="producto-tile__icono" src={icono} alt="" width="32" height="32" loading="lazy" />}
                                 <span className="producto-tile__nombre">{p.nombre}</span>
+                                {p === primero && <kbd className="producto-tile__enter">Enter</kbd>}
                                 <span className="producto-tile__precio">{formatoPrecio.format(p.precioVenta)}</span>
                                 <span className="producto-tile__pie">
                                     {p.tipo === 'COMBO' && <span className="badge">Combo</span>}

@@ -18,6 +18,8 @@ import CuentasCorrientes from '../../components/pos/CuentasCorrientes';
 import Modal from '../../components/Modal';
 import PantallaCarga from '../PantallaCarga';
 import VentasCaja from '../../components/pos/VentaCaja';
+import BotonInicio from '../../components/BotonInicio';
+import RolChip from '../../components/RolChip';
 
 export default function PuntoVentaPage() {
     const { empresaActiva, empresaActivaId } = useAuth();
@@ -116,12 +118,13 @@ export default function PuntoVentaPage() {
     if (cargandoCaja || cargandoProductos) return <PantallaCarga />;
 
     const hayError = errorCaja || errorProductos;
+    const teclado = conPunteroFino();
 
     return (
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={() => navigate('/dashboard')} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={() => navigate('/dashboard')} />
                     <div>
                         <h1>Punto de venta</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id}</p>
@@ -129,15 +132,17 @@ export default function PuntoVentaPage() {
                 </div>
                 {operador && (
                     <button type="button" className="btn-sec operador-chip" onClick={salir} title="Cambiar operador">
-                        👤 {operador.nombre}
+                        👤 {operador.nombre} <RolChip rol={operador.rol} />
                     </button>
                 )}
                 <div className="modo" role="group" aria-label="Modo">
-                    <button type="button" className={modo === 'VENTA' ? 'modo__btn modo__btn--on' : 'modo__btn'}
-                        aria-pressed={modo === 'VENTA'} onClick={() => setModo('VENTA')}>Venta</button>
-                    <button type="button" className={modo === 'CC' ? 'modo__btn modo__btn--on' : 'modo__btn'}
+                    <button type="button" className={`modo__btn modo__btn--venta${modo === 'VENTA' ? ' modo__btn--on' : ''}`}
+                        aria-pressed={modo === 'VENTA'} onClick={() => setModo('VENTA')}>
+                        Venta {teclado && <kbd>F2</kbd>}
+                    </button>
+                    <button type="button" className={`modo__btn modo__btn--cc${modo === 'CC' ? ' modo__btn--on' : ''}`}
                         aria-pressed={modo === 'CC'} onClick={() => setModo('CC')}>
-                        Cuentas corrientes{cuentas.length > 0 && ` (${cuentas.length})`}
+                        Cuentas corrientes{cuentas.length > 0 && ` (${cuentas.length})`} {teclado && <kbd>F4</kbd>}
                     </button>
                 </div>
             </header>
@@ -149,7 +154,8 @@ export default function PuntoVentaPage() {
                 </p>
             )}
 
-            {!errorCaja && <BarraCaja caja={caja} resumen={resumen} onCambio={recargarCaja} />}
+            {/* Sin caja: el aviso va arriba porque bloquea el cobro. Con caja abierta, "Cerrar caja" queda abajo. */}
+            {!errorCaja && !caja && <BarraCaja caja={caja} resumen={resumen} onCambio={recargarCaja} />}
 
             {modo === 'VENTA' ? (
                 <>
@@ -183,6 +189,7 @@ export default function PuntoVentaPage() {
                                 onAgregarCC={abrirAgregarCC}
                                 onAlternarPanel={() => setPanelAbierto((o) => !o)}
                                 onVerVentas={() => setVerVentas(true)}
+                                teclado={teclado}
                             />
                         </aside>
                     </div>
@@ -200,6 +207,8 @@ export default function PuntoVentaPage() {
                     onCajaCambio={recargarCaja}
                 />
             )}
+
+            {!errorCaja && caja && <BarraCaja caja={caja} resumen={resumen} onCambio={recargarCaja} />}
 
             {cobrando && (
                 <Modal titulo="Cobrar" cerrable={!ocupado} onCerrar={cerrarCobro}>

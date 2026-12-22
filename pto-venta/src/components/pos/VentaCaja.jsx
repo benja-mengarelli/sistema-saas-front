@@ -15,9 +15,6 @@ export default function VentasCaja({ onCambio, onOcupado }) {
     const [error, setError] = useState(null);
     const [confirmando, setConfirmando] = useState(null);
     const [anulando, setAnulando] = useState(false);
-    // Si quien atiende no puede anular, la base responde 403 y se pide el PIN de un encargado
-    const [pidePin, setPidePin] = useState(false);
-    const [pin, setPin] = useState('');
 
     const cargar = useCallback(async () => {
         try {
@@ -36,16 +33,15 @@ export default function VentasCaja({ onCambio, onOcupado }) {
         setAnulando(true);
         onOcupado?.(true);
         setError(null);
-        const autoriza = pidePin ? pin : null;
         try {
-            if (v.cuentaCorrienteId) await anularCobroCuenta(empresaActivaId, v.cuentaCorrienteId, autoriza);
-            else await anularVenta(empresaActivaId, v._id, autoriza);
+            // Anular pide el PIN de un encargado: la api abre el teclado sola
+            if (v.cuentaCorrienteId) await anularCobroCuenta(empresaActivaId, v.cuentaCorrienteId);
+            else await anularVenta(empresaActivaId, v._id);
             cancelar();
             avisar(v.cuentaCorrienteId ? 'Cobro anulado: la cuenta volvió a quedar abierta' : 'Venta anulada', { tipo: 'info' });
             await cargar();
             onCambio?.(); // el padre recarga caja, stock y cuentas
         } catch (e) {
-            if (e.status === 403) { setPidePin(true); setPin(''); }
             setError(e.message);
         } finally {
             setAnulando(false);
@@ -53,7 +49,7 @@ export default function VentasCaja({ onCambio, onOcupado }) {
         }
     };
 
-    const cancelar = () => { setConfirmando(null); setPidePin(false); setPin(''); };
+    const cancelar = () => setConfirmando(null);
 
     if (!ventas && !error) return <p>Cargando ventas…</p>;
 
@@ -93,17 +89,10 @@ export default function VentasCaja({ onCambio, onOcupado }) {
                                                     ? 'Se descuenta de la caja, los pagos se revierten y la cuenta corriente vuelve a quedar abierta con todo lo consumido. El stock no cambia. ¿Anular el cobro?'
                                                     : 'Se repone el stock y se descuenta de la caja. ¿Anular esta venta?'}
                                             </p>
-                                            {pidePin && (
-                                                <div className="campo">
-                                                    <label htmlFor={`pin-${v._id}`}>PIN de un encargado</label>
-                                                    <input id={`pin-${v._id}`} type="password" inputMode="numeric" maxLength={6} autoFocus
-                                                        autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-                                                </div>
-                                            )}
                                             <div className="form__acciones">
                                                 <button type="button" className="btn-sec" disabled={anulando} onClick={cancelar}>No</button>
-                                                <button type="button" className="btn-peligro" disabled={anulando || (pidePin && pin.length < 4)} onClick={() => anular(v)}>
-                                                    {anulando ? 'Anulando…' : pidePin ? 'Autorizar y anular' : 'Sí, anular'}
+                                                <button type="button" className="btn-peligro" disabled={anulando} onClick={() => anular(v)}>
+                                                    {anulando ? 'Anulando…' : 'Sí, anular'}
                                                 </button>
                                             </div>
                                         </div>

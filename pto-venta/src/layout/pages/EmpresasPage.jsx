@@ -47,7 +47,7 @@ function NuevaEmpresa({ onCreada }) {
 }
 
 export default function EmpresasPage() {
-    const { datos, empresas, cambiarEmpresaActiva, recargarEmpresas, logout } = useAuth();
+    const { datos, empresas, cambiarEmpresaActiva, recargarEmpresas, errorEmpresas, logout } = useAuth();
     const navigate = useNavigate();
 
     const elegir = (empresaId, reemplazar = false) => {
@@ -73,7 +73,7 @@ export default function EmpresasPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div>
-                    <h1>{empresas.length ? 'Elegí tu empresa' : 'Bienvenido'}</h1>
+                    <h1>{empresas.length || errorEmpresas ? 'Elegí tu empresa' : 'Bienvenido'}</h1>
                     <p>{datos?.nombre}</p>
                 </div>
                 <div className="pantalla__acciones">
@@ -81,7 +81,12 @@ export default function EmpresasPage() {
                 </div>
             </header>
 
-            {empresas.length === 0 ? (
+            {errorEmpresas ? (
+                <p className="error-msg">
+                    No se pudieron cargar tus empresas ({errorEmpresas}).{' '}
+                    <button type="button" className="btn-sec" onClick={recargarEmpresas}>Reintentar</button>
+                </p>
+            ) : empresas.length === 0 ? (
                 <NuevaEmpresa onCreada={creada} />
             ) : (
                 <main className="tarjetas">

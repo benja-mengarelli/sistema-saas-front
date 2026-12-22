@@ -25,10 +25,12 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="modal-fondo">
-            <div className="modal-caja">
-                <h2>Iniciar sesión</h2>
-                <form onSubmit={enviar}>
+        <div className="login-fondo">
+            <div className="login-caja">
+                <img className="login-caja__logo" src="/pwa-192x192.png" alt="" width="64" height="64" />
+                <h1>Punto de venta</h1>
+                <p className="ayuda">Entrá con la cuenta del local.</p>
+                <form className="login-caja__form" onSubmit={enviar}>
                     <input
                         type="email" placeholder="Mail" autoComplete="username"
                         value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus
@@ -38,7 +40,7 @@ export default function LoginPage() {
                         value={pass} onChange={(e) => setPass(e.target.value)} required minLength={6}
                     />
                     {error && <p className="error-msg">{error}</p>}
-                    <button type="submit" className="btn-login" disabled={entrando}>
+                    <button type="submit" className="btn-prim btn-grande" disabled={entrando}>
                         {entrando ? 'Entrando…' : 'Entrar'}
                     </button>
                 </form>

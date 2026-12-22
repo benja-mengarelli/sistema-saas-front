@@ -6,6 +6,7 @@ import Modal from '../../components/Modal';
 import DetalleMovimiento from '../../components/movimientos/DetalleMovimiento';
 import PantallaCarga from '../PantallaCarga'; // ajustar nombre y path
 import { ETIQUETA_MOVIMIENTO, formatoFechaHora } from '../../utils/formato';
+import BotonInicio from '../../components/BotonInicio';
 
 const DIAS = 15;
 
@@ -28,7 +29,7 @@ export default function MovimientosStockPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={() => navigate('/dashboard')} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={() => navigate('/dashboard')} />
                     <div>
                         <h1>Movimientos de stock</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id} · últimos {DIAS} días</p>

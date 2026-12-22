@@ -8,6 +8,7 @@ import NuevaCompraForm from '../../components/compras/NuevaCompraForm';
 import DetalleCompra from '../../components/compras/DetalleCompra';
 import PantallaCarga from '../PantallaCarga'; 
 import { formatoFechaHora, formatoPrecio } from '../../utils/formato';
+import BotonInicio from '../../components/BotonInicio';
 
 const DIAS = 15;
 
@@ -47,7 +48,7 @@ export default function ComprasPage() {
         <div className="pantalla">
             <header className="pantalla__cabecera">
                 <div className="cabecera__izq">
-                    <button type="button" className="btn-sec btn-volver" onClick={() => navigate('/dashboard')} aria-label="Volver al dashboard">←</button>
+                    <BotonInicio onClick={() => navigate('/dashboard')} />
                     <div>
                         <h1>Compras</h1>
                         <p>{empresaActiva?.nombre || empresaActiva?.id} · últimos {DIAS} días</p>
