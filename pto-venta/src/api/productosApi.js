@@ -7,7 +7,7 @@ import { consultar, conTurno, n, tipoUI, tipoDB } from './base';
 // el "!componentes_producto_id_fkey" le dice cuál seguir. Con categorías pasa algo
 // parecido (una categoría apunta a otra): "padre:padre_id" sigue esa columna hacia la madre.
 const COLUMNAS = `
-    id, nombre, tipo, unidad, precio_venta, precio_compra, controla_stock, stock, stock_minimo, categoria_id,
+    id, nombre, tipo, unidad, precio_venta, precio_compra, precio_alquiler, controla_stock, stock, stock_minimo, categoria_id,
     categoria:categoria_id ( id, nombre, padre:padre_id ( id, nombre ) ),
     componentes!componentes_producto_id_fkey ( componente_id, cantidad )
 `;
@@ -24,6 +24,7 @@ export const aProducto = (p) => ({
     categoriaId: p.categoria_id,
     precioVenta: n(p.precio_venta),
     precioCompra: n(p.precio_compra),
+    precioAlquiler: n(p.precio_alquiler),
     stockeable: p.controla_stock,
     stock: n(p.stock),
     avisarStockMinimo: p.stock_minimo != null,
@@ -71,6 +72,7 @@ export async function crearProducto(empresaId, data) {
             categoria_id,
             precio_venta: n(data.precioVenta),
             precio_compra: n(data.precioCompra),
+            precio_alquiler: n(data.precioAlquiler),
             controla_stock: stockeable,
             stock: stockeable ? n(data.stock) : 0,
             stock_minimo: stockeable && data.avisarStockMinimo ? n(data.stockMinimo) : null,

@@ -115,6 +115,23 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // Recupero de contraseña: Supabase manda un mail con un link a /restablecer
+    const recuperarClave = async (email) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+            redirectTo: `${window.location.origin}/restablecer`,
+        });
+        if (error) throw new Error(/rate limit/i.test(error.message)
+            ? 'Se pidieron demasiados mails. Probá de nuevo en un rato.'
+            : error.message);
+    };
+
+    const cambiarClave = async (pass) => {
+        const { error } = await supabase.auth.updateUser({ password: pass });
+        if (error) throw new Error(/different from the old/i.test(error.message)
+            ? 'La contraseña nueva tiene que ser distinta de la anterior'
+            : error.message);
+    };
+
     // Al salir de la cuenta se olvidan también los turnos de operador de este dispositivo
     const logout = () => {
         Object.keys(localStorage).filter((k) => k.startsWith('turno:')).forEach((k) => localStorage.removeItem(k));
@@ -139,6 +156,8 @@ export const AuthProvider = ({ children }) => {
                 cargando,
                 login,
                 logout,
+                recuperarClave,
+                cambiarClave,
             }}
         >
             {children}

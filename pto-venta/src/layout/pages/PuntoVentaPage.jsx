@@ -13,6 +13,8 @@ import BarraCaja from '../../components/pos/BarraCaja';
 import GrillaProductos from '../../components/pos/GrillaProductos';
 import CarritoPanel from '../../components/pos/CarritoPanel';
 import CobrarForm from '../../components/pos/CobrarForm';
+import CobroMixtoForm from '../../components/pos/CobroMixtoForm';
+import { totalesPorTitular } from '../../utils/titulares';
 import AgregarACCForm from '../../components/pos/AgregarACCForm';
 import CuentasCorrientes from '../../components/pos/CuentasCorrientes';
 import Modal from '../../components/Modal';
@@ -119,6 +121,7 @@ export default function PuntoVentaPage() {
 
     const hayError = errorCaja || errorProductos;
     const teclado = conPunteroFino();
+    const totales = totalesPorTitular(carrito.lineas);
 
     return (
         <div className="pantalla">
@@ -211,15 +214,28 @@ export default function PuntoVentaPage() {
             {!errorCaja && caja && <BarraCaja caja={caja} resumen={resumen} onCambio={recargarCaja} />}
 
             {cobrando && (
-                <Modal titulo="Cobrar" cerrable={!ocupado} onCerrar={cerrarCobro}>
-                    <CobrarForm
-                        lineas={carrito.lineas}
-                        total={carrito.total}
-                        clave={claveRef.current}
-                        onVendida={alVender}
-                        onCancelar={cerrarCobro}
-                        onOcupado={setOcupado}
-                    />
+                <Modal titulo="Cobrar" ancho={totales.PRODUCTOS > 0 && totales.ALQUILERES > 0} cerrable={!ocupado} onCerrar={cerrarCobro}>
+                    {totales.PRODUCTOS > 0 && totales.ALQUILERES > 0 ? (
+                        // Productos y alquileres: un bloque de cobro por dueño
+                        <CobroMixtoForm
+                            lineas={carrito.lineas}
+                            total={carrito.total}
+                            totales={totales}
+                            clave={claveRef.current}
+                            onVendida={alVender}
+                            onCancelar={cerrarCobro}
+                            onOcupado={setOcupado}
+                        />
+                    ) : (
+                        <CobrarForm
+                            lineas={carrito.lineas}
+                            total={carrito.total}
+                            clave={claveRef.current}
+                            onVendida={alVender}
+                            onCancelar={cerrarCobro}
+                            onOcupado={setOcupado}
+                        />
+                    )}
                 </Modal>
             )}
 

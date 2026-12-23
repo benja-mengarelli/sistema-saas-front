@@ -5,6 +5,7 @@ import { crearVenta } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
 import { TIPOS, cent } from '../../utils/pagos';
 import { conPunteroFino } from '../../utils/dispositivo';
+import BotonInvitar from './BotonInvitar';
 
 const dinero = (c) => formatoPrecio.format(c / 100);
 
@@ -224,8 +225,10 @@ export default function CobrarForm({ lineas, total, clave, onVendida, onCancelar
                 {error && <p className="error-msg">{error}</p>}
 
                 <div className="form__acciones">
+                    <BotonInvitar lineas={lineas} total={total} clave={clave} onVendida={onVendida}
+                        onOcupado={onOcupado} onError={setError} deshabilitado={guardando} />
                     <button type="button" className="btn-sec" onClick={onCancelar}>Cancelar</button>
-                    <button ref={cobrarRef} type="submit" className="btn-prim" disabled={guardando || Boolean(problema)}>
+                    <button ref={cobrarRef} type="submit" className="btn-prim btn-exito" disabled={guardando || Boolean(problema)}>
                         {guardando ? <><span className="spinner" aria-hidden="true" />Cobrando…</> : `Cobrar ${dinero(montoC)}`}
                     </button>
                 </div>

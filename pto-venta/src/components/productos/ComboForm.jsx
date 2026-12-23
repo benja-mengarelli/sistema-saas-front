@@ -9,6 +9,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
     const { avisar } = useAvisos();
     const [nombre, setNombre] = useState('');
     const [precioVenta, setPrecioVenta] = useState('');
+    const [precioAlquiler, setPrecioAlquiler] = useState(''); // parte del precio que es del alquiler
     const [lineas, setLineas] = useState([]); // [{ id, cantidad }]
     const [busqueda, setBusqueda] = useState('');
     const [error, setError] = useState(null);
@@ -29,6 +30,8 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
         lineas.reduce((s, l) => s + (porId[l.id]?.[campo] || 0) * (Number(l.cantidad) || 0), 0);
     const sugeridoVenta = sumar('precioVenta');
     const costo = sumar('precioCompra');
+    // Si lleva un alquiler, el combo es mixto: se pide qué parte del precio es del alquiler
+    const tieneAlquiler = lineas.some((l) => porId[l.id]?.tipo === 'ALQUILER');
 
     const agregar = (p) => setLineas((ls) => [...ls, { id: p._id, cantidad: '1' }]);
     const quitar = (id) => setLineas((ls) => ls.filter((l) => l.id !== id));
@@ -43,6 +46,9 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
         if (lineas.length === 0) return setError('Agregá al menos un producto o servicio');
         if (lineas.some((l) => !(Number(l.cantidad) > 0))) return setError('Cada cantidad debe ser mayor a 0');
         if (precioVenta === '' || Number(precioVenta) < 0) return setError('Ingresá un precio de venta válido');
+        if (Number(precioAlquiler || 0) < 0 || Number(precioAlquiler || 0) > Number(precioVenta)) {
+            return setError('La parte de alquiler tiene que estar entre 0 y el precio del combo');
+        }
 
         setGuardando(true);
         try {
@@ -51,6 +57,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
                 nombre: nombre.trim(),
                 precioVenta: Number(precioVenta),
                 precioCompra: costo,
+                precioAlquiler: Number(precioAlquiler || 0),
                 productos: lineas.map((l) => ({ producto: l.id, cantidad: Number(l.cantidad) })),
             });
             avisar(`Combo creado: ${nombre.trim()}`);
@@ -112,6 +119,18 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
                 <label htmlFor="cf-precio">Precio de venta</label>
                 <input id="cf-precio" type="number" min="0" step="any" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} />
             </div>
+
+            {(tieneAlquiler || Number(precioAlquiler) > 0) && (
+                <div className="campo">
+                    <label htmlFor="cf-alquiler">De ese precio, ¿cuánto es del alquiler?</label>
+                    <input id="cf-alquiler" type="number" min="0" step="any" value={precioAlquiler}
+                        onChange={(e) => setPrecioAlquiler(e.target.value)} placeholder="0" />
+                    <p className="ayuda">
+                        Al cobrar, esa parte va a alquileres y el resto
+                        ({formatoPrecio.format(Math.max(Number(precioVenta || 0) - Number(precioAlquiler || 0), 0))}) a productos.
+                    </p>
+                </div>
+            )}
 
             {lineas.length > 0 && (
                 <div className="resumen">

@@ -40,3 +40,5 @@ export const guardarOperador = (empresaId, { id = null, nombre, rol, pin = null,
     });
 
 export const crearEmpresa = (nombre, slug) => rpc('crear_empresa', { p_nombre: nombre, p_slug: slug });
+// { max_empresas, empresas_propias }: cuántas empresas puede crear la cuenta
+export const miCuenta = () => rpc('mi_cuenta', {});

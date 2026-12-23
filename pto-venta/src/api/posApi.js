@@ -20,6 +20,21 @@ export function aCaja(r) {
     };
     facturacion.total = r2(facturacion.productos + facturacion.servicios + facturacion.alquileres);
     const cerrada = r.estado === 'cerrada';
+    // Rendición por titular: qué le corresponde a cada dueño
+    const titular = (pre) => {
+        const t = {
+            efectivo: n(r[`${pre}_efectivo`]),
+            transferencia: n(r[`${pre}_transferencia`]),
+            tarjeta: n(r[`${pre}_tarjeta`]),
+            vendido: n(r[`${pre}_vendido`]),
+            descuentos: n(r[`${pre}_descuentos`]),
+            recargos: n(r[`${pre}_recargos`]),
+            invitado: n(r[`${pre}_invitado`]),
+        };
+        t.cobrado = r2(t.efectivo + t.transferencia + t.tarjeta);
+        return t;
+    };
+    const titulares = { PRODUCTOS: titular('productos'), ALQUILERES: titular('alquileres') };
     const efectivo = {
         inicial: n(r.efectivo_inicial),
         cobrado: pagos.efectivo,
@@ -40,8 +55,10 @@ export function aCaja(r) {
             efectivo,
             pagos,
             facturacion,
+            titulares,
+            invitaciones: n(r.invitaciones),
         },
-        resumen: { facturacion, pagos, efectivo, descuentos: n(r.descuentos), recargos: n(r.recargos) },
+        resumen: { facturacion, pagos, efectivo, descuentos: n(r.descuentos), recargos: n(r.recargos), titulares, invitaciones: n(r.invitaciones) },
     };
 }
 
@@ -82,26 +99,28 @@ export function aVenta(v) {
         descuento: ajuste < 0 ? -ajuste : 0,
         recargo: ajuste > 0 ? ajuste : 0,
         cuentaCorrienteId: v.cuenta_corriente_id,
+        invitacion: Boolean(v.invitacion),
         productos: [...(v.items || v.venta_items || [])]
             .sort((a, b) => a.nombre.localeCompare(b.nombre))
             .map((i) => ({
                 producto: i.producto_id,
                 nombre: i.nombre,
                 tipo: tipoUI(i.tipo),
+                titular: i.titular || 'PRODUCTOS',
                 cantidad: n(i.cantidad),
                 precioUnitario: n(i.precio_unitario),
                 subtotal: n(i.subtotal),
                 ajuste: n(i.ajuste),
                 neto: n(i.neto),
             })),
-        pagos: (v.pagos || v.venta_pagos || []).map((p) => ({ tipoPago: p.medio, monto: n(p.monto) })),
+        pagos: (v.pagos || v.venta_pagos || []).map((p) => ({ tipoPago: p.medio, monto: n(p.monto), titular: p.titular || 'PRODUCTOS' })),
     };
 }
 
 const COLUMNAS_VENTA = `
-    id, creada_en, cliente, estado, subtotal, total, ajuste, vuelto, cuenta_corriente_id,
-    venta_items ( producto_id, nombre, tipo, cantidad, precio_unitario, subtotal, ajuste, neto ),
-    venta_pagos ( medio, monto )
+    id, creada_en, cliente, estado, subtotal, total, ajuste, vuelto, cuenta_corriente_id, invitacion,
+    venta_items ( producto_id, nombre, tipo, titular, cantidad, precio_unitario, subtotal, ajuste, neto ),
+    venta_pagos ( medio, monto, titular )
 `;
 
 // Ventas cobradas (y anuladas) de una caja. Los consumos de cuenta corriente sin
@@ -129,8 +148,12 @@ export async function crearVenta(_empresaId, datos) {
     const r = await conTurno('registrar_venta', {
         p_clave: datos.claveIdempotencia,
         p_items: aItems(datos.items),
-        p_pagos: (datos.pagos || []).map((p) => ({ medio: p.tipoPago, monto: p.monto })),
+        // Con productos y alquileres, cada pago lleva su titular y cada parte su monto
+        p_pagos: datos.invitacion ? null
+            : (datos.pagos || []).map((p) => ({ medio: p.tipoPago, monto: p.monto, ...(p.titular && { titular: p.titular }) })),
         p_monto_a_cobrar: datos.montoACobrar ?? null,
+        p_montos: datos.montos ?? null,
+        p_invitacion: Boolean(datos.invitacion),
     });
     avisarStock(r.stock);
     return { ...aVenta(r.venta), vuelto: n(r.vuelto), repetida: r.repetida };
@@ -155,6 +178,11 @@ const aCuentaResumen = (c) => ({
     totalPagado: n(c.total_pagado),
     saldo: n(c.saldo),
     abiertaEn: c.abierta_en,
+    // Por titular (productos / alquileres)
+    titulares: {
+        PRODUCTOS: { cargos: n(c.cargos_productos), pagado: n(c.pagado_productos), saldo: n(c.saldo_productos) },
+        ALQUILERES: { cargos: n(c.cargos_alquileres), pagado: n(c.pagado_alquileres), saldo: n(c.saldo_alquileres) },
+    },
 });
 
 export async function listarCuentas(empresaId) {
@@ -192,7 +220,7 @@ export async function obtenerCuenta(empresaId, cuentaId) {
                 .order('creada_en')
         ),
         consultar(
-            supabase.from('cc_pagos').select('clave, medio, monto, creado_en, anulado_en, venta_final_id')
+            supabase.from('cc_pagos').select('clave, medio, monto, titular, creado_en, anulado_en, venta_final_id')
                 .eq('cuenta_id', cuentaId).order('creado_en')
         ),
         consultar(
@@ -215,7 +243,7 @@ export async function obtenerCuenta(empresaId, cuentaId) {
         ...aCuentaResumen(cuenta),
         ventas: consumos.map(aVenta),
         pagos: pagos.filter((p) => !p.anulado_en)
-            .map((p) => ({ clave: p.clave, fecha: p.creado_en, tipoPago: p.medio, monto: n(p.monto) })),
+            .map((p) => ({ clave: p.clave, fecha: p.creado_en, tipoPago: p.medio, monto: n(p.monto), titular: p.titular })),
         devoluciones: devoluciones.map((d) => ({
             clave: d.clave, fecha: d.creado_en, nombre: d.nombre, cantidad: n(d.cantidad), monto: n(d.monto),
         })),
@@ -240,6 +268,7 @@ export const pagarCuenta = (_empresaId, cuentaId, body) =>
         p_clave: body.claveIdempotencia,
         p_medio: body.tipoPago,
         p_monto: body.monto,
+        p_titular: body.titular ?? null,
     });
 
 export async function finalizarCuenta(_empresaId, cuentaId, body) {
@@ -247,6 +276,7 @@ export async function finalizarCuenta(_empresaId, cuentaId, body) {
         p_cuenta: cuentaId,
         p_clave: body.claveIdempotencia,
         p_monto_a_cobrar: body.montoACobrar ?? null,
+        p_montos: body.montos ?? null,
     });
     return aVenta(r.venta);
 }

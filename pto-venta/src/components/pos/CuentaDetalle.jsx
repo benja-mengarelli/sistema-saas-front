@@ -59,6 +59,12 @@ export default function CuentaDetalle({ cuentaId, hayCaja, onVolver, onCambio, o
                 <div className="resumen-fila"><span>Total consumido</span><span>{formatoPrecio.format(cuenta.totalCargos)}</span></div>
                 <div className="resumen-fila"><span>Pagado</span><span>{formatoPrecio.format(cuenta.totalPagado)}</span></div>
                 <div className="resumen-fila resumen-fila--total"><span>Saldo</span><span>{formatoPrecio.format(cuenta.saldo)}</span></div>
+                {cuenta.titulares?.PRODUCTOS.cargos > 0 && cuenta.titulares?.ALQUILERES.cargos > 0 && (
+                    <>
+                        <div className="resumen-fila"><span>· Debe de productos</span><span>{formatoPrecio.format(cuenta.titulares.PRODUCTOS.saldo)}</span></div>
+                        <div className="resumen-fila"><span>· Debe de alquileres</span><span>{formatoPrecio.format(cuenta.titulares.ALQUILERES.saldo)}</span></div>
+                    </>
+                )}
             </div>
 
             {abierta && (

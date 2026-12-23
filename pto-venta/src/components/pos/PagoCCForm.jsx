@@ -5,6 +5,7 @@ import { pagarCuenta } from '../../api/posApi';
 import { nuevaClave } from '../../utils/id';
 import { formatoPrecio } from '../../utils/formato';
 import { TIPOS, cent } from '../../utils/pagos';
+import { TITULARES } from '../../utils/titulares';
 
 const dinero = (c) => formatoPrecio.format(c / 100);
 
@@ -12,12 +13,17 @@ export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
     const { empresaActivaId } = useAuth();
     const { avisar } = useAvisos();
     const claveRef = useRef(nuevaClave()); // se conserva si hay timeout, así el reintento no duplica
+    // Si la cuenta tiene productos y alquileres, el pago es de uno de los dos
+    const conSaldo = TITULARES.filter((t) => (cuenta.titulares?.[t.id]?.saldo || 0) > 0);
+    const mixta = conSaldo.length > 1;
+    const [titular, setTitular] = useState(conSaldo[0]?.id ?? 'PRODUCTOS');
+    const saldoDe = (id) => (mixta ? cuenta.titulares[id].saldo : cuenta.saldo);
     const [tipoPago, setTipoPago] = useState('EFECTIVO');
-    const [recibido, setRecibido] = useState(String(cuenta.saldo));
+    const [recibido, setRecibido] = useState(String(saldoDe(titular)));
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
 
-    const saldoC = cent(cuenta.saldo);
+    const saldoC = cent(saldoDe(titular));
     const recibidoC = cent(recibido);
     const aplicadoC = Math.min(recibidoC, saldoC);
     const vueltoC = Math.max(recibidoC - saldoC, 0);
@@ -40,6 +46,7 @@ export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
                 claveIdempotencia: claveRef.current,
                 tipoPago,
                 monto: aplicadoC / 100,
+                ...(mixta && { titular }),
             });
             avisar('Pago registrado', { destacado: formatoPrecio.format(aplicadoC / 100) });
             onHecho();
@@ -53,6 +60,20 @@ export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
     return (
         <form className="form" onSubmit={enviar}>
             <fieldset className="form__campos" disabled={guardando}>
+                {mixta && (
+                    <div className="titular-elegir" role="radiogroup" aria-label="De quién es el pago">
+                        {conSaldo.map((t) => (
+                            <button
+                                key={t.id} type="button" role="radio" aria-checked={titular === t.id}
+                                className={`titular-opcion titular-opcion--${t.id.toLowerCase()}${titular === t.id ? ' titular-opcion--on' : ''}`}
+                                onClick={() => { setTitular(t.id); setRecibido(String(saldoDe(t.id))); }}
+                            >
+                                <span>{t.label}</span>
+                                <strong>{dinero(cent(saldoDe(t.id)))}</strong>
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="fila-pago">
                     <select value={tipoPago} aria-label="Tipo de pago" onChange={(e) => setTipoPago(e.target.value)}>
                         {TIPOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
@@ -64,7 +85,7 @@ export default function PagoCCForm({ cuenta, onHecho, onCancelar, onOcupado }) {
                 </div>
 
                 <div className="resumen">
-                    <div className="resumen-fila"><span>Saldo actual</span><span>{dinero(saldoC)}</span></div>
+                    <div className="resumen-fila"><span>{mixta ? `Saldo de ${titular === 'PRODUCTOS' ? 'productos' : 'alquileres'}` : 'Saldo actual'}</span><span>{dinero(saldoC)}</span></div>
                     <div className="resumen-fila"><span>Se aplica</span><span>{dinero(aplicadoC)}</span></div>
                     {vueltoC > 0 && <div className="resumen-fila"><span>Vuelto</span><span className="dif--mas">{dinero(vueltoC)}</span></div>}
                     <div className="resumen-fila resumen-fila--total"><span>Queda debiendo</span><span>{dinero(quedaC)}</span></div>

@@ -13,6 +13,7 @@ import ComprasPage from "./layout/pages/ComprasPage"
 import PuntoVentaPage from "./layout/pages/PuntoVentaPage"
 import CajasPage from "./layout/pages/CajasPage.jsx"
 import OperadoresPage from './layout/pages/OperadoresPage.jsx';
+import RestablecerPage from './layout/pages/RestablecerPage.jsx';
 
 function App() {
     return (
@@ -24,6 +25,9 @@ function App() {
                     <Route element={<RutaPublica />}>
                         <Route path="/" element={<LoginPage />} />
                     </Route>
+
+                    {/* Link del mail de recupero: fuera de los guards, la sesión llega con el link */}
+                    <Route path="/restablecer" element={<RestablecerPage />} />
 
                     <Route element={<RutaProtegida />}>
                         <Route path="/empresas" element={<EmpresasPage />} />

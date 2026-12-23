@@ -22,9 +22,9 @@ export default function DashboardPage() {
                 </div>
                 <div className="pantalla__acciones">
                     {operador && <button type="button" className="btn-sec" onClick={salir}>Cambiar operador</button>}
-                    {empresas.length > 1 && (
-                        <button type="button" className="btn-sec" onClick={() => navigate('/empresas')}>
-                            Cambiar empresa
+                    {(empresas.length > 1 || empresaActiva?.rol === 'dueno') && (
+                        <button type="button" className="btn-sec" onClick={() => navigate('/empresas', { state: { elegir: true } })}>
+                            {empresas.length > 1 ? 'Cambiar empresa' : 'Mis empresas'}
                         </button>
                     )}
                     <button type="button" className="btn-sec" onClick={logout}>Salir</button>

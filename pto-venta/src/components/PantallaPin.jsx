@@ -143,7 +143,7 @@ export default function PantallaPin() {
                 {sinOperadores ? <PrimerEncargado /> : <IngresoPin />}
                 <div className="pin__pie">
                     {empresas.length > 1 && (
-                        <button type="button" className="btn-link" onClick={() => navigate('/empresas')}>Cambiar empresa</button>
+                        <button type="button" className="btn-link" onClick={() => navigate('/empresas', { state: { elegir: true } })}>Cambiar empresa</button>
                     )}
                     <button type="button" className="btn-link" onClick={logout}>Cerrar sesión de la cuenta</button>
                 </div>

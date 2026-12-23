@@ -18,7 +18,7 @@ export async function obtenerDetalleCaja(empresaId, cajaId) {
         consultar(supabase.from('cajas_resumen').select('*').eq('caja_id', cajaId).single()),
         consultar(
             supabase.from('venta_items')
-                .select('producto_id, nombre, tipo, cantidad, subtotal, ajuste, neto, ventas!inner ( caja_id, estado )')
+                .select('producto_id, nombre, tipo, titular, cantidad, subtotal, ajuste, neto, ventas!inner ( caja_id, estado, invitacion )')
                 .eq('empresa_id', empresaId)
                 .eq('ventas.caja_id', cajaId).eq('ventas.estado', 'COMPLETADO')
         ),
@@ -27,8 +27,12 @@ export async function obtenerDetalleCaja(empresaId, cajaId) {
     const porProducto = new Map();
     for (const i of items) {
         const tipo = tipoUI(i.tipo);
-        const k = `${i.producto_id}|${tipo}|${i.nombre}`;
-        const l = porProducto.get(k) ?? { producto: i.producto_id, tipo, nombre: i.nombre, cantidad: 0, subtotal: 0, ajuste: 0, neto: 0 };
+        const invitado = Boolean(i.ventas?.invitacion);
+        const k = `${i.producto_id}|${tipo}|${i.nombre}|${i.titular}|${invitado}`;
+        const l = porProducto.get(k) ?? {
+            producto: i.producto_id, tipo, nombre: i.nombre, titular: i.titular || 'PRODUCTOS', invitado,
+            cantidad: 0, subtotal: 0, ajuste: 0, neto: 0,
+        };
         l.cantidad = r2(l.cantidad + n(i.cantidad));
         l.subtotal = r2(l.subtotal + n(i.subtotal));
         l.ajuste = r2(l.ajuste + n(i.ajuste));

@@ -5,17 +5,11 @@ import { listarVentasPorCaja } from '../../api/posApi';
 import { formatoPrecio, claseDiferencia } from '../../utils/formato';
 import { LineasVenta, PagosVenta } from '../ventas/DetalleVenta';
 
-// Detalle por tipo de ítem
-const SECCIONES = [
-    { id: 'productos', titulo: 'Productos', tipos: ['PRODUCTO', 'COMBO'] },
-    { id: 'servicios', titulo: 'Servicios de mesa', tipos: ['SERVICIO'] },
-    { id: 'alquileres', titulo: 'Alquileres', tipos: ['ALQUILER'] },
-];
-// Resumen de lo vendido: el servicio de mesa se suma a productos, el alquiler va aparte
-const GRUPOS = [
-    { id: 'productos', titulo: 'Productos (incluye servicio de mesa)', tipos: ['PRODUCTO', 'COMBO', 'SERVICIO'] },
-    { id: 'alquileres', titulo: 'Alquileres', tipos: ['ALQUILER'] },
-];
+import Rendicion from './Rendicion';
+import { TITULARES } from '../../utils/titulares';
+
+// Lo vendido se separa por dueño (productos / alquileres). Las invitaciones van aparte:
+// no son plata que entró.
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
@@ -89,8 +83,10 @@ export default function CajaDetalle({ cajaId, onVolver }) {
     const cerrada = caja.estado === 'cerrada';
     const dif = ef.diferencia || 0;
 
-    const grupos = GRUPOS.map((g) => ({ ...g, t: sumar(lineas.filter((l) => g.tipos.includes(l.tipo))) }));
-    const totalVendido = sumar(lineas);
+    const cobradas = lineas.filter((l) => !l.invitado);
+    const invitadas = lineas.filter((l) => l.invitado);
+    const grupos = TITULARES.map((g) => ({ ...g, t: sumar(cobradas.filter((l) => l.titular === g.id)) }));
+    const totalVendido = sumar(cobradas);
 
     return (
         <section className="cc-detalle">
@@ -124,22 +120,26 @@ export default function CajaDetalle({ cajaId, onVolver }) {
                 <section className="caja-seccion">
                     <h3>Vendido</h3>
                     <div className="resumen">
-                        {grupos.map((g) => <FilasAjuste key={g.id} titulo={g.titulo} t={g.t} />)}
+                        {grupos.map((g) => <FilasAjuste key={g.id} titulo={g.label} t={g.t} />)}
                         <Fila etiqueta="Total vendido" valor={$(totalVendido.neto)} total />
                     </div>
                     {totalVendido.ajuste !== 0 && (
-                        <p className="ayuda">
-                            El redondeo de cada venta se reparte entre sus ítems en proporción a lo que pesa cada uno.
-                        </p>
+                        <p className="ayuda">Cada descuento queda en la parte (productos o alquileres) donde se hizo.</p>
                     )}
                 </section>
             </div>
 
             <section className="caja-seccion">
+                <h3>Para cada dueño</h3>
+                <Rendicion titulares={caja.titulares} />
+            </section>
+
+            <section className="caja-seccion">
                 <h3>Detalle de lo vendido</h3>
                 {lineas.length === 0 && <p>No hubo ventas en esta caja.</p>}
-                {SECCIONES.map((s) => {
-                    const items = lineas.filter((l) => s.tipos.includes(l.tipo));
+                {[...TITULARES.map((t) => ({ id: t.id, titulo: t.label, items: cobradas.filter((l) => l.titular === t.id) })),
+                  { id: 'INVITADO', titulo: 'Invitaciones (en $0)', items: invitadas }].map((s) => {
+                    const items = s.items;
                     if (items.length === 0) return null;
                     return (
                         <div key={s.id} className="caja-subseccion">
@@ -167,6 +167,7 @@ export default function CajaDetalle({ cajaId, onVolver }) {
                                             {hora(v.createdAt)} · {v.cliente}
                                             {v.cuentaCorrienteId && ' · Cuenta corriente'}
                                             {anulada && ' · Anulada'}
+                                            {v.invitacion && <span className="badge"> Invitación</span>}
                                             {v.descuento > 0 && <span className="dif--menos"> · desc. {$(v.descuento)}</span>}
                                             {v.recargo > 0 && <span className="dif--mas"> · rec. {$(v.recargo)}</span>}
                                         </span>

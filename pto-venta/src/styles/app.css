@@ -60,307 +60,44 @@ body {
 }
 
 
-/*! Pantalla carga  */
+/*! Pantalla de carga: un anillo sutil con los colores de la app */
 .overlay-carga {
     position: fixed;
     inset: 0;
-    backdrop-filter: blur(10px);
-    background: rgba(0, 0, 0, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     z-index: 9999;
-    pointer-events: all;
-    --carga-acento: var(--primario, #3b82f6);
-    --carga-duracion: 3.6s;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
 }
 
-.carga-tarjeta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.carga {
+    display: grid;
+    justify-items: center;
     gap: 14px;
-    padding: 32px 44px 28px;
-    border-radius: 28px;
-    background: var(--bg-card);
-    color: var(--texto);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-    animation: tarjetaEntra 0.35s ease-out both;
+    color: var(--suave);
+    font-family: system-ui, sans-serif;
+    font-size: .9rem;
 }
 
-/* ---------- Reloj ---------- */
-.reloj {
-    width: 120px;
-    height: 120px;
+.carga__anillo {
+    width: 38px;
+    height: 38px;
+    border: 3px solid var(--borde);
+    border-top-color: var(--acento);
+    border-radius: 50%;
+    animation: girar .8s linear infinite;
 }
 
-.reloj-svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
+@keyframes girar {
+    to { transform: rotate(360deg); }
 }
 
-.reloj-pista {
-    fill: none;
-    stroke: var(--texto);
-    stroke-opacity: 0.12;
-    stroke-width: 4;
-}
-
-.reloj-progreso {
-    fill: none;
-    stroke: var(--carga-acento);
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-dasharray: 327;
-    stroke-dashoffset: 327;
-    transform: rotate(-90deg);
-    transform-origin: 60px 60px;
-    animation: llenarReloj var(--carga-duracion) linear infinite;
-}
-
-.reloj-marca {
-    stroke: var(--texto);
-    stroke-opacity: 0.3;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-}
-
-.reloj-marca-fuerte {
-    stroke-opacity: 0.6;
-    stroke-width: 2.5;
-}
-
-.reloj-aguja {
-    stroke: var(--texto);
-    stroke-width: 3;
-    stroke-linecap: round;
-    transform-origin: 60px 60px;
-    animation: girarAguja var(--carga-duracion) linear infinite;
-}
-
-.reloj-centro {
-    fill: var(--carga-acento);
-}
-
-/* ---------- Textos ---------- */
-.carga-marca {
-    font-weight: 700;
-    font-size: 18px;
-    letter-spacing: 0.5px;
-}
-
-.carga-mensaje {
-    margin: 0;
-    min-height: 1.2em;
-    font-size: 13px;
-    opacity: 0.65;
-    animation: mensajeEntra 0.4s ease-out both;
-}
-
-/* ---------- Barra de jornada ---------- */
-.carga-jornada {
-    display: flex;
-    gap: 4px;
-    width: 160px;
-    margin-top: 2px;
-}
-
-.tramo {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--carga-acento);
-    opacity: 0.2;
-    animation: encenderTramo 2.4s ease-in-out infinite;
-}
-
-.tramo-entrada {
-    flex: 4;
-    animation-delay: 0s;
-}
-
-.tramo-descanso {
-    flex: 1.5;
-    animation-delay: 0.8s;
-    background: var(--texto);
-}
-
-.tramo-salida {
-    flex: 4;
-    animation-delay: 1.6s;
-}
-
-/* ---------- Keyframes ---------- */
-@keyframes llenarReloj {
-    0% {
-        stroke-dashoffset: 327;
-        opacity: 1;
-    }
-
-    90% {
-        stroke-dashoffset: 32.7;
-        opacity: 1;
-    }
-
-    100% {
-        stroke-dashoffset: 0;
-        opacity: 0;
-    }
-}
-
-@keyframes girarAguja {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes encenderTramo {
-
-    0%,
-    100% {
-        opacity: 0.2;
-        transform: scaleY(1);
-    }
-
-    25%,
-    45% {
-        opacity: 1;
-        transform: scaleY(1.4);
-    }
-
-    70% {
-        opacity: 0.2;
-        transform: scaleY(1);
-    }
-}
-
-@keyframes tarjetaEntra {
-    from {
-        opacity: 0;
-        transform: scale(0.94) translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-@keyframes mensajeEntra {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-
-    to {
-        opacity: 0.65;
-        transform: translateY(0);
-    }
-}
-
-/* ---------- Accesibilidad ---------- */
 @media (prefers-reduced-motion: reduce) {
-
-    .reloj-aguja,
-    .tramo,
-    .carga-tarjeta {
-        animation: none;
-    }
-
-    .reloj-progreso {
-        animation: none;
-        stroke-dashoffset: 90;
-    }
-
-    .tramo {
-        opacity: 0.6;
-    }
+    .carga__anillo { animation-duration: 2.4s; }
 }
 
-
-/*! LOGIN CSS  */
-.modal-fondo {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: var(--bg);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal-caja {
-    padding: 25px;
-    border-radius: 12px;
-    width: 320px;
-    color: var(--texto);
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
-    --webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    border-radius: 40px;
-    font-size: 16px;
-}
-
-.modal-caja input {
-    width: 100%;
-    padding: 10px;
-    margin-top: 10px;
-}
-
-.modal-caja .imagen-login {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    margin-top: 5px;
-    width: 100%;
-    justify-content: space-evenly;
-    align-items: center;
-}
-
-.modal-caja .imagen-login button {
-    border: none;
-    cursor: pointer;
-}
-
-.modal-caja .imagen-login .seleccionada {
-    box-shadow: 0 0 2px 2px rgba(96, 165, 250, 0.951);
-    animation: pop 0.4s ease;
-}
-
-@keyframes pop {
-    0% {
-        transform: scale(0.80);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-.modal-caja .imagen-login img {
-    width: 45px;
-    height: 45px;
-    border-radius: 8px;
-}
-
-.modal-caja .btn-login {
-    width: 100%;
-    margin-top: 15px;
-    padding: 10px;
-    background: var(--primario);
-    color: var(--texto);
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
 
 .error {
     color: red;
@@ -391,7 +128,7 @@ body {
     font-family: system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     .pantalla {
         --bg: #14161a;
         --card: #1e2127;
@@ -595,7 +332,7 @@ body {
     color: #b91c1c;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     .badge--alerta {
         background: #451a1a;
         color: #fca5a5;
@@ -728,7 +465,7 @@ body {
     cursor: not-allowed;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     .btn-prim {
         color: #0b1220;
     }
@@ -833,7 +570,7 @@ body {
     color: var(--suave);
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     .dif--mas {
         color: #4ade80;
     }
@@ -1228,7 +965,7 @@ body {
     }
 }
 
-@media (max-width: 900px) and (prefers-color-scheme: dark) {
+@media (max-width: 900px) {
     .carrito__badge {
         color: #0b1220;
     }
@@ -1774,6 +1511,7 @@ kbd {
 /* La paleta vive en :root para que también la usen los modales que se abren
    fuera de .pantalla (PIN, login). Antes quedaban sin fondo y no se leían. */
 :root {
+    color-scheme: dark;
     --bg: #f5f6f8;
     --card: #fff;
     --texto: #1c1f24;
@@ -1787,7 +1525,7 @@ kbd {
     --info: #0891b2;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     :root {
         --bg: #14161a;
         --card: #1e2127;
@@ -1888,10 +1626,10 @@ button kbd {
     gap: 8px;
 }
 
-.op-card { border-left: 5px solid var(--suave); }
-.op-card--encargado { border-left-color: var(--aviso); }
-.op-card--cajero { border-left-color: var(--acento); }
-.op-card--mozo { border-left-color: var(--exito); }
+.cc-card.op-card { --rol: var(--suave); border-color: color-mix(in srgb, var(--rol) 45%, var(--borde)); }
+.op-card--encargado { --rol: var(--aviso); }
+.op-card--cajero { --rol: var(--acento); }
+.op-card--mozo { --rol: var(--exito); }
 .op-card--inactivo { opacity: .6; }
 
 .op-card .cc-card__saldo {
@@ -1905,7 +1643,7 @@ button kbd {
 
 /* ---- Inicio (dashboard) ---- */
 .tarjeta {
-    border-top: 4px solid var(--color, var(--acento));
+    border: 1px solid color-mix(in srgb, var(--color, var(--acento)) 45%, var(--borde));
     background: linear-gradient(180deg, color-mix(in srgb, var(--color, var(--acento)) 10%, var(--card)), var(--card) 70%);
 }
 
@@ -1919,7 +1657,7 @@ button kbd {
     object-fit: contain;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     /* Algunos íconos son oscuros: un fondo claro los hace visibles */
     .tarjeta__imagen {
         padding: 6px;
@@ -1943,24 +1681,23 @@ button kbd {
     .tarjeta--alto .tarjeta__imagen { width: 96px; height: 96px; }
 }
 
-/* ---- Cajas, modales, resúmenes: borde de color ---- */
-.modal { border-top: 4px solid var(--acento); }
-.caja-seccion { border-top: 4px solid var(--acento); }
-.resumen { border-left: 4px solid var(--acento); }
+/* ---- Cajas y modales: borde parejo con un toque de color ---- */
+.modal { border-color: color-mix(in srgb, var(--acento) 35%, var(--borde)); }
+.caja-seccion { border-color: color-mix(in srgb, var(--acento) 35%, var(--borde)); }
 
 .barra-caja {
     margin-top: 20px;
-    border-left: 5px solid var(--exito);
+    border-color: color-mix(in srgb, var(--exito) 45%, var(--borde));
 }
 
 .barra-caja--aviso {
     margin-top: 0;
-    border-left-color: var(--aviso);
+    border-color: color-mix(in srgb, var(--aviso) 60%, var(--borde));
     background: color-mix(in srgb, var(--aviso) 10%, var(--card));
 }
 
 /* ---- Punto de venta ---- */
-.pv__carrito { border-top: 4px solid var(--exito); }
+.pv__carrito { border-color: color-mix(in srgb, var(--exito) 45%, var(--borde)); }
 
 .modo { border-color: var(--borde); }
 
@@ -1981,7 +1718,7 @@ button kbd {
     color: #fff;
 }
 
-@media (prefers-color-scheme: dark) {
+@media all {
     .modo__btn--on { color: #0b1220 !important; }
 }
 
@@ -1995,8 +1732,7 @@ button kbd {
 .pv-categoria {
     min-width: 210px;
     padding: 10px 12px;
-    border: 1px solid var(--borde);
-    border-left: 4px solid var(--acento);
+    border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde));
     border-radius: 8px;
     background: var(--card);
     color: var(--texto);
@@ -2034,7 +1770,7 @@ button kbd {
 .producto-tile {
     position: relative;
     --tipo: var(--acento);
-    border-left: 4px solid var(--tipo);
+    border-color: color-mix(in srgb, var(--tipo) 40%, var(--borde));
 }
 
 .producto-tile--combo { --tipo: var(--cc); }
@@ -2075,15 +1811,15 @@ button kbd {
 .cc-card {
     gap: 8px;
     padding: 16px;
-    border: 1px solid var(--borde);
-    border-left: 5px solid var(--cc);
+    --cc-color: var(--cc);
+    border: 1px solid color-mix(in srgb, var(--cc-color) 45%, var(--borde));
     background: var(--card);
     color: var(--texto);
     font: inherit;
 }
 
-.cc-card:hover:not(:disabled) { border-color: var(--cc); }
-.cc-card--parcial { border-left-color: var(--aviso); }
+.cc-card:hover:not(:disabled) { border-color: var(--cc-color); }
+.cc-card--parcial { --cc-color: var(--aviso); }
 
 .cc-card--cuenta { min-height: 170px; align-content: start; }
 
@@ -2150,8 +1886,7 @@ button kbd {
 }
 
 .cc-cargo {
-    border: 1px solid var(--borde);
-    border-left: 4px solid var(--cc);
+    border: 1px solid color-mix(in srgb, var(--cc) 35%, var(--borde));
     background: var(--card);
 }
 
@@ -2179,7 +1914,6 @@ button kbd {
 .cc-linea__nombre { font-weight: 600; }
 .cc-linea__precio { font-weight: 700; }
 
-.resumen--cc { border-left-color: var(--cc); }
 
 .resumen--cc .resumen-fila--total span:last-child {
     color: var(--peligro);
@@ -2194,8 +1928,7 @@ button kbd {
 }
 
 .modal--pin {
-    border: 1px solid var(--borde);
-    border-top: 5px solid var(--acento);
+    border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde));
     background: var(--card);
     color: var(--texto);
     box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
@@ -2241,8 +1974,7 @@ button kbd {
     width: 100%;
     max-width: 360px;
     padding: 28px;
-    border: 1px solid var(--borde);
-    border-top: 5px solid var(--acento);
+    border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--borde));
     border-radius: 16px;
     background: var(--card);
     box-shadow: 0 20px 45px rgba(0, 0, 0, .15);
@@ -2286,4 +2018,180 @@ button kbd {
     .pv ~ .barra-caja { margin-bottom: 84px; }
     .pv-categoria, .pv-buscador { flex: 1 1 100%; max-width: none; min-width: 0; }
     .pv-buscador .buscador { padding-right: 14px; }
+}
+
+/* ---- Contraseña con "ver" ---- */
+.campo-clave {
+    position: relative;
+    display: grid;
+}
+
+.campo-clave input {
+    padding-right: 44px !important;
+}
+
+.campo-clave__ojo {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--suave);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.campo-clave__ojo:hover,
+.campo-clave__ojo[aria-pressed="true"] {
+    color: var(--acento);
+}
+
+.login-caja__aviso {
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--exito) 45%, var(--borde));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--exito) 12%, var(--card));
+    font-size: .9rem;
+}
+
+.login-caja .btn-link {
+    justify-self: center;
+}
+
+/* ---- Modales en el celular ----
+   El alto visible del celular es 100dvh (100vh incluye la barra del navegador
+   y dejaba los modales por debajo de la pantalla). */
+.modal-fondo {
+    height: 100dvh;
+}
+
+/* Con un modal abierto, la barra del carrito no compite con él */
+body:has(.modal-fondo) .pv__carrito,
+body:has(.modal-fondo) .pv-fondo {
+    display: none;
+}
+
+@media (max-width: 560px) {
+    /* El PIN va centrado, no como hoja de abajo: así nunca queda tapado */
+    .modal-fondo:has(.modal--pin) {
+        place-items: center;
+        padding: 12px;
+    }
+
+    .modal-fondo:has(.modal--pin) .modal {
+        max-height: calc(100dvh - 24px);
+        padding: 18px 16px;
+        border-radius: 16px;
+    }
+
+    .modal {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .pin__tecla {
+        min-height: 52px;
+    }
+}
+
+/* ---- Productos / alquileres: dos dueños ---- */
+:root {
+    --t-productos: var(--acento);
+    --t-alquileres: var(--aviso);
+}
+
+.cobro-bloques,
+.rendicion {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.cobro-bloque,
+.rendicion__parte {
+    --t: var(--t-productos);
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--t) 45%, var(--borde));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--t) 6%, var(--card));
+}
+
+.cobro-bloque--alquileres,
+.rendicion__parte--alquileres {
+    --t: var(--t-alquileres);
+}
+
+.cobro-bloque__cab {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.cobro-bloque__cab h3,
+.rendicion__parte h4 {
+    margin: 0;
+    color: var(--t);
+    font-size: .95rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.cobro-bloque__cab strong {
+    font-size: 1.3rem;
+}
+
+.cobro-bloque .cobro__metodos {
+    flex-wrap: wrap;
+}
+
+.titular-elegir {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.titular-opcion {
+    --t: var(--t-productos);
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--texto);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.titular-opcion--alquileres { --t: var(--t-alquileres); }
+
+.titular-opcion span {
+    color: var(--t);
+    font-size: .8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.titular-opcion--on {
+    border-color: var(--t);
+    background: color-mix(in srgb, var(--t) 14%, var(--card));
+}
+
+.btn-invitar {
+    margin-right: auto;
+}
+
+.btn-invitar--confirmar {
+    border-color: var(--aviso);
+    color: var(--aviso);
+    font-weight: 700;
 }

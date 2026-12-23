@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAvisos } from '../../context/AvisosContext';
 import { cerrarCaja } from '../../api/posApi';
 import { formatoPrecio } from '../../utils/formato';
-import { agruparFacturacion } from '../../utils/facturacion';
+import Rendicion from '../cajas/Rendicion';
 
 const Fila = ({ etiqueta, valor, total = false }) => (
     <div className={`resumen-fila${total ? ' resumen-fila--total' : ''}`}>
@@ -29,8 +29,7 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
 
     if (!resumen) return <p className="vacio">No hay una caja abierta.</p>;
 
-    const { facturacion, pagos, efectivo } = resumen;
-    const vendido = agruparFacturacion(facturacion);
+    const { pagos, efectivo, titulares } = resumen;
 
     const listo = saldo !== '' && valido(saldo) && valido(retirado);
     const contado = listo ? r2(num(saldo) + num(retirado)) : null;
@@ -69,18 +68,16 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
     return (
         <form className="form" onSubmit={enviar}>
             <fieldset className="form__campos" disabled={guardando}>
-                <div className="resumen">
-                    <h3 className="resumen__titulo">Vendido</h3>
-                    <Fila etiqueta="Productos (incluye servicio de mesa)" valor={vendido.productos} />
-                    <Fila etiqueta="Alquileres" valor={vendido.alquileres} />
-                    <Fila etiqueta="Total" valor={vendido.total} total />
+                <div>
+                    <h3 className="resumen__titulo">Para cada dueño</h3>
+                    <Rendicion titulares={titulares} />
                 </div>
 
                 <div className="resumen">
-                    <h3 className="resumen__titulo">Cobros</h3>
+                    <h3 className="resumen__titulo">Cobros (total)</h3>
                     <Fila etiqueta="Efectivo" valor={pagos.efectivo} />
                     <Fila etiqueta="Transferencia" valor={pagos.transferencia} />
-                    <Fila etiqueta="Tarjeta" valor={pagos.tarjeta} />
+                    {pagos.tarjeta > 0 && <Fila etiqueta="Tarjeta" valor={pagos.tarjeta} />}
                     <Fila etiqueta="Total" valor={pagos.total} total />
                 </div>
 
