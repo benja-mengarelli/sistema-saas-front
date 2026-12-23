@@ -29,7 +29,7 @@ export default function PuntoVentaPage() {
     const navigate = useNavigate();
     const { caja, resumen, primeraCarga: cargandoCaja, error: errorCaja, recargar: recargarCaja } = useCaja();
     const { productos, primeraCarga: cargandoProductos, error: errorProductos, recargar: recargarProductos } = useProductos();
-    const { cuentas, cargando: cargandoCuentas, error: errorCuentas, recargar: recargarCuentas } = useCuentasCorrientes(empresaActivaId);
+    const { cuentas, mesas, cargando: cargandoCuentas, error: errorCuentas, recargar: recargarCuentas } = useCuentasCorrientes(empresaActivaId);
 
     const porId = useMemo(() => new Map(productos.map((p) => [p._id, p])), [productos]);
     const carrito = useCarrito(empresaActivaId, porId);
@@ -145,7 +145,7 @@ export default function PuntoVentaPage() {
                     </button>
                     <button type="button" className={`modo__btn modo__btn--cc${modo === 'CC' ? ' modo__btn--on' : ''}`}
                         aria-pressed={modo === 'CC'} onClick={() => setModo('CC')}>
-                        Cuentas corrientes{cuentas.length > 0 && ` (${cuentas.length})`} {teclado && <kbd>F4</kbd>}
+                        Cuentas y mesas{cuentas.length > 0 && ` (${cuentas.length})`} {teclado && <kbd>F4</kbd>}
                     </button>
                 </div>
             </header>
@@ -203,6 +203,10 @@ export default function PuntoVentaPage() {
             ) : (
                 <CuentasCorrientes
                     cuentas={cuentas}
+                    mesas={mesas}
+                    productos={productos}
+                    porId={porId}
+                    disponible={disponible}
                     cargando={cargandoCuentas}
                     error={errorCuentas}
                     onRecargar={recargarCuentas}

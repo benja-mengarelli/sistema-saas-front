@@ -5,8 +5,9 @@ const leer = (clave) => {
 };
 const redondear2 = (n) => Math.round(n * 100) / 100;
 
-export function useCarrito(empresaId, porId) {
-    const clave = `carrito:${empresaId}`;
+// nombre: para tener más de un carrito guardado (ej. la tanda de cada mesa)
+export function useCarrito(empresaId, porId, nombre = 'carrito') {
+    const clave = `${nombre}:${empresaId}`;
     // La página se desmonta al cambiar de empresa, por eso alcanza con leer una vez
     const [items, setItems] = useState(() => leer(clave));
 

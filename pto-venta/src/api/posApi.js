@@ -178,6 +178,8 @@ const aCuentaResumen = (c) => ({
     totalPagado: n(c.total_pagado),
     saldo: n(c.saldo),
     abiertaEn: c.abierta_en,
+    mesa: c.mesa ?? null,                 // número de mesa; null = cuenta corriente común
+    abiertaPor: c.abierta_por_nombre ?? null,
     // Por titular (productos / alquileres)
     titulares: {
         PRODUCTOS: { cargos: n(c.cargos_productos), pagado: n(c.pagado_productos), saldo: n(c.saldo_productos) },
@@ -211,11 +213,18 @@ export async function listarCuentas(empresaId) {
     }));
 }
 
+// Cuántas mesas tiene la empresa (por defecto 30)
+export async function cantidadMesas(empresaId) {
+    const e = await consultar(supabase.from('empresas').select('mesas').eq('id', empresaId).single());
+    return n(e.mesas);
+}
+
 export async function obtenerCuenta(empresaId, cuentaId) {
     const [cuenta, consumos, pagos, devoluciones] = await Promise.all([
         consultar(supabase.from('cuentas_corrientes_resumen').select('*').eq('id', cuentaId).single()),
         consultar(
-            supabase.from('ventas').select(COLUMNAS_VENTA)
+            // Cada tanda guarda quién la cargó
+            supabase.from('ventas').select(`${COLUMNAS_VENTA}, operador:operador_id ( nombre )`)
                 .eq('empresa_id', empresaId).eq('cuenta_corriente_id', cuentaId).eq('estado', 'PENDIENTE')
                 .order('creada_en')
         ),
@@ -241,7 +250,7 @@ export async function obtenerCuenta(empresaId, cuentaId) {
 
     return {
         ...aCuentaResumen(cuenta),
-        ventas: consumos.map(aVenta),
+        ventas: consumos.map((v) => ({ ...aVenta(v), operador: v.operador?.nombre ?? null })),
         pagos: pagos.filter((p) => !p.anulado_en)
             .map((p) => ({ clave: p.clave, fecha: p.creado_en, tipoPago: p.medio, monto: n(p.monto), titular: p.titular })),
         devoluciones: devoluciones.map((d) => ({
@@ -257,6 +266,7 @@ export async function cargarACuenta(_empresaId, body) {
         p_items: aItems(body.items),
         p_cuenta: body.cuentaId ?? null,
         p_cliente: body.cliente ?? null,
+        p_mesa: body.mesa ?? null,   // mesa libre: la primera tanda la abre
     });
     avisarStock(r.stock);
     return r;
@@ -271,14 +281,17 @@ export const pagarCuenta = (_empresaId, cuentaId, body) =>
         p_titular: body.titular ?? null,
     });
 
-export async function finalizarCuenta(_empresaId, cuentaId, body) {
-    const r = await conTurno('finalizar_cc', {
+// Cobra lo que falta de la cuenta y la finaliza en un paso. pagos: [{ tipoPago, monto, titular }]
+// (puede sobrar efectivo: vuelve como vuelto). montos: { PRODUCTOS, ALQUILERES } con el redondeo.
+export async function cobrarCuenta(_empresaId, cuentaId, body) {
+    const r = await conTurno('cobrar_cc', {
         p_cuenta: cuentaId,
         p_clave: body.claveIdempotencia,
-        p_monto_a_cobrar: body.montoACobrar ?? null,
+        p_pagos: (body.pagos || []).map((p) => ({ medio: p.tipoPago, monto: p.monto, titular: p.titular })),
+        p_monto: null,
         p_montos: body.montos ?? null,
     });
-    return aVenta(r.venta);
+    return { ...aVenta(r.venta), vuelto: n(r.vuelto), repetida: r.repetida };
 }
 
 export const anularCobroCuenta = (_empresaId, cuentaId, pinAutoriza = null) =>
