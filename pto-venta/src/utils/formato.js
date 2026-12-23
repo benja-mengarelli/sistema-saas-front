@@ -1,4 +1,7 @@
-export const ETIQUETA_TIPO = { PRODUCTO: 'Producto', SERVICIO: 'Servicio', ALQUILER: 'Alquiler', COMBO: 'Combo' };
+export const ETIQUETA_TIPO = { PRODUCTO: 'Producto', SERVICIO: 'Servicio', ALQUILER: 'Alquiler', COMBO: 'Combo', INSUMO: 'Insumo', ELABORADO: 'Con receta' };
+// Etiqueta de un producto: distingue los que se arman con receta
+export const etiquetaTipo = (p) => ETIQUETA_TIPO[p.tipoBase === 'ELABORADO' ? 'ELABORADO' : p.tipo] || p.tipo;
+export const ETIQUETA_UNIDAD = { UNIDAD: 'u.', KG: 'kg', LITRO: 'l' };
 export const formatoPrecio = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }); 
 export const ETIQUETA_MOVIMIENTO = {
     VENTA: 'Venta', COMPRA: 'Compra', AJUSTE: 'Ajuste',

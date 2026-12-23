@@ -69,6 +69,7 @@ export async function crearProducto(empresaId, data) {
         p_datos: {
             nombre: data.nombre,
             tipo: tipoDB(data.tipo),
+            unidad: data.unidad || 'UNIDAD',
             categoria_id,
             precio_venta: n(data.precioVenta),
             precio_compra: n(data.precioCompra),

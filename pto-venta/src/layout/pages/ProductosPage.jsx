@@ -9,7 +9,7 @@ import Modal from '../../components/Modal';
 import ProductoForm from '../../components/productos/ProductoForm';
 import ComboForm from '../../components/productos/ComboForm';
 import EliminarProducto from '../../components/productos/EliminarProducto';
-import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
+import { etiquetaTipo, formatoPrecio } from '../../utils/formato';
 import { descargarExportProductos } from '../../utils/exportarProductos';
 import BotonInicio from '../../components/BotonInicio';
 
@@ -19,6 +19,8 @@ const orden = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const ACCIONES = [
     { id: 'producto', label: 'Agregar producto', icono: '➕' },
     { id: 'combo', label: 'Crear combo', icono: '🎁' },
+    { id: 'insumo', label: 'Agregar insumo', icono: '🥬' },
+    { id: 'receta', label: 'Producto con receta', icono: '🍔' },
     { id: 'alquiler', label: 'Agregar alquiler', icono: '🛎️' },
     { id: 'eliminar', label: 'Eliminar producto', icono: '🗑️', peligro: true },
     { id: 'conteo', label: 'Conteo de stock', icono: '📋', path: '/productos/conteo' },
@@ -254,8 +256,8 @@ export default function ProductosPage() {
                                                 </td>
                                                 <td>
                                                     <span className="badge">
-                                                        {ETIQUETA_TIPO[p.tipo] || p.tipo}
-                                                        {p.tipo === 'COMBO' && ` (${p.productos?.length ?? 0})`}
+                                                        {etiquetaTipo(p)}
+                                                        {(p.tipo === 'COMBO' || p.tipoBase === 'ELABORADO') && ` (${p.productos?.length ?? 0})`}
                                                     </span>
                                                 </td>
                                                 <td>
@@ -341,7 +343,17 @@ export default function ProductosPage() {
             )}
             {accion === 'combo' && (
                 <Modal titulo="Crear combo" onCerrar={cerrar}>
-                    <ComboForm productos={productos} onGuardado={alGuardar} onCancelar={cerrar} />
+                    <ComboForm productos={productos} categorias={categoriasReales} onGuardado={alGuardar} onCancelar={cerrar} />
+                </Modal>
+            )}
+            {accion === 'insumo' && (
+                <Modal titulo="Agregar insumo" onCerrar={cerrar} cerrable={!ocupado}>
+                    <ProductoForm tipo="INSUMO" categorias={categoriasReales} onGuardado={alGuardar} onCancelar={cerrar} onOcupado={setOcupado} />
+                </Modal>
+            )}
+            {accion === 'receta' && (
+                <Modal titulo="Producto con receta" onCerrar={cerrar}>
+                    <ComboForm receta productos={productos} categorias={categoriasReales} onGuardado={alGuardar} onCancelar={cerrar} />
                 </Modal>
             )}
             {(accion === 'eliminar' || eliminando) && (

@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useAvisos } from '../../context/AvisosContext';
 import { crearProducto } from '../../api/productosApi';
-import { ETIQUETA_TIPO, formatoPrecio } from '../../utils/formato';
+import { ETIQUETA_UNIDAD, etiquetaTipo, formatoPrecio } from '../../utils/formato';
 
-export default function ComboForm({ productos, onGuardado, onCancelar }) {
+// receta = true: producto elaborado (ej. hamburguesa) que se arma con insumos.
+// Al venderlo descuenta el stock de cada insumo según la cantidad de la receta.
+export default function ComboForm({ productos, categorias = [], receta = false, onGuardado, onCancelar }) {
     const { empresaActivaId } = useAuth();
     const { avisar } = useAvisos();
     const [nombre, setNombre] = useState('');
+    const [categoria, setCategoria] = useState('');
     const [precioVenta, setPrecioVenta] = useState('');
     const [precioAlquiler, setPrecioAlquiler] = useState(''); // parte del precio que es del alquiler
     const [lineas, setLineas] = useState([]); // [{ id, cantidad }]
@@ -15,8 +18,11 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
 
-    // Un combo puede mezclar productos y servicios, pero no otros combos
-    const disponibles = useMemo(() => productos.filter((p) => p.tipo !== 'COMBO'), [productos]);
+    // Un combo mezcla productos, servicios y alquileres (no otros combos ni insumos).
+    // Una receta usa insumos y productos de reventa (ej. el pan o una gaseosa).
+    const disponibles = useMemo(() => productos.filter((p) => (receta
+        ? p.tipo === 'INSUMO' || p.tipoBase === 'REVENTA'
+        : p.tipo !== 'COMBO' && p.tipo !== 'INSUMO')), [productos, receta]);
     const porId = useMemo(() => Object.fromEntries(disponibles.map((p) => [p._id, p])), [disponibles]);
 
     const candidatos = useMemo(() => {
@@ -31,7 +37,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
     const sugeridoVenta = sumar('precioVenta');
     const costo = sumar('precioCompra');
     // Si lleva un alquiler, el combo es mixto: se pide qué parte del precio es del alquiler
-    const tieneAlquiler = lineas.some((l) => porId[l.id]?.tipo === 'ALQUILER');
+    const tieneAlquiler = !receta && lineas.some((l) => porId[l.id]?.tipo === 'ALQUILER');
 
     const agregar = (p) => setLineas((ls) => [...ls, { id: p._id, cantidad: '1' }]);
     const quitar = (id) => setLineas((ls) => ls.filter((l) => l.id !== id));
@@ -43,7 +49,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
         setError(null);
 
         if (!nombre.trim()) return setError('El nombre es obligatorio');
-        if (lineas.length === 0) return setError('Agregá al menos un producto o servicio');
+        if (lineas.length === 0) return setError(receta ? 'Agregá al menos un insumo' : 'Agregá al menos un producto o servicio');
         if (lineas.some((l) => !(Number(l.cantidad) > 0))) return setError('Cada cantidad debe ser mayor a 0');
         if (precioVenta === '' || Number(precioVenta) < 0) return setError('Ingresá un precio de venta válido');
         if (Number(precioAlquiler || 0) < 0 || Number(precioAlquiler || 0) > Number(precioVenta)) {
@@ -53,14 +59,15 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
         setGuardando(true);
         try {
             await crearProducto(empresaActivaId, {
-                tipo: 'COMBO',
+                tipo: receta ? 'ELABORADO' : 'COMBO',
                 nombre: nombre.trim(),
+                categoria: categoria.trim() || undefined,
                 precioVenta: Number(precioVenta),
                 precioCompra: costo,
                 precioAlquiler: Number(precioAlquiler || 0),
                 productos: lineas.map((l) => ({ producto: l.id, cantidad: Number(l.cantidad) })),
             });
-            avisar(`Combo creado: ${nombre.trim()}`);
+            avisar(`${receta ? 'Producto con receta' : 'Combo'} creado: ${nombre.trim()}`);
             onGuardado();
         } catch (err) {
             setError(err.message);
@@ -71,24 +78,34 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
     return (
         <form className="form" onSubmit={enviar}>
             <div className="campo">
-                <label htmlFor="cf-nombre">Nombre del combo</label>
+                <label htmlFor="cf-nombre">{receta ? 'Nombre del producto' : 'Nombre del combo'}</label>
                 <input id="cf-nombre" type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
             </div>
 
             <div className="campo">
-                <label htmlFor="cf-buscar">Agregar productos o servicios</label>
+                <label htmlFor="cf-categoria">Categoría (opcional)</label>
+                <input id="cf-categoria" type="text" list="cf-categorias" value={categoria} onChange={(e) => setCategoria(e.target.value)} />
+                <datalist id="cf-categorias">
+                    {categorias.map((c) => <option key={c} value={c} />)}
+                </datalist>
+            </div>
+
+            <div className="campo">
+                <label htmlFor="cf-buscar">{receta ? 'Agregar insumos' : 'Agregar productos o servicios'}</label>
                 <input id="cf-buscar" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar…" />
             </div>
 
             <ul className="lista-seleccion">
-                {candidatos.length === 0 && <li className="ayuda">No hay más para agregar.</li>}
+                {candidatos.length === 0 && (
+                    <li className="ayuda">{receta && disponibles.length === 0 ? 'Primero cargá insumos con “Agregar insumo”.' : 'No hay más para agregar.'}</li>
+                )}
                 {candidatos.map((p) => (
                     <li key={p._id}>
                         <button type="button" className="item-seleccion" onClick={() => agregar(p)}>
                             <span>
-                                {p.nombre} <span className="badge">{ETIQUETA_TIPO[p.tipo] || p.tipo}</span>
+                                {p.nombre} <span className="badge">{etiquetaTipo(p)}</span>
                             </span>
-                            <span>{formatoPrecio.format(p.precioVenta)}</span>
+                            <span>{receta ? (p.stockeable ? `Stock ${p.stock} ${ETIQUETA_UNIDAD[p.unidad] || ''}` : '') : formatoPrecio.format(p.precioVenta)}</span>
                         </button>
                     </li>
                 ))}
@@ -101,13 +118,14 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
                         return (
                             <div className="combo-linea" key={l.id}>
                                 <span>
-                                    {p.nombre} <span className="badge">{ETIQUETA_TIPO[p.tipo] || p.tipo}</span>
+                                    {p.nombre} <span className="badge">{etiquetaTipo(p)}</span>
                                 </span>
                                 <input
                                     type="number" min="0" step="any" value={l.cantidad}
                                     onChange={(e) => cambiarCantidad(l.id, e.target.value)}
                                     aria-label={`Cantidad de ${p.nombre}`}
                                 />
+                                {receta && <span className="ayuda">{ETIQUETA_UNIDAD[p.unidad] || 'u.'}</span>}
                                 <button type="button" className="btn-sec" onClick={() => quitar(l.id)} aria-label={`Quitar ${p.nombre}`}>✕</button>
                             </div>
                         );
@@ -134,11 +152,13 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
 
             {lineas.length > 0 && (
                 <div className="resumen">
-                    <p>Suma de precios sueltos: <strong>{formatoPrecio.format(sugeridoVenta)}</strong></p>
-                    <p>Costo del combo: <strong>{formatoPrecio.format(costo)}</strong></p>
-                    <button type="button" className="btn-sec" onClick={() => setPrecioVenta(String(sugeridoVenta))}>
-                        Usar la suma como precio
-                    </button>
+                    {!receta && <p>Suma de precios sueltos: <strong>{formatoPrecio.format(sugeridoVenta)}</strong></p>}
+                    <p>{receta ? 'Costo de la receta' : 'Costo del combo'}: <strong>{formatoPrecio.format(costo)}</strong></p>
+                    {!receta && (
+                        <button type="button" className="btn-sec" onClick={() => setPrecioVenta(String(sugeridoVenta))}>
+                            Usar la suma como precio
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -147,7 +167,7 @@ export default function ComboForm({ productos, onGuardado, onCancelar }) {
             <div className="form__acciones">
                 <button type="button" className="btn-sec" onClick={onCancelar}>Cancelar</button>
                 <button type="submit" className="btn-prim" disabled={guardando}>
-                    {guardando ? 'Guardando…' : 'Crear combo'}
+                    {guardando ? 'Guardando…' : receta ? 'Crear producto' : 'Crear combo'}
                 </button>
             </div>
         </form>

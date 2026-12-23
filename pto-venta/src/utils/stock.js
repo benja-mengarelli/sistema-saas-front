@@ -1,5 +1,6 @@
 export function stockDisponible(p, porId) {
-    if (p.tipo === 'COMBO') {
+    // Combos y productos con receta (elaborados): lo que alcance según sus componentes
+    if (p.tipo === 'COMBO' || p.tipoBase === 'ELABORADO') {
         const comps = (p.productos || [])
             .map((c) => ({ comp: porId.get(c.producto), cantidad: c.cantidad }))
             .filter((c) => c.comp?.stockeable && c.cantidad > 0);
