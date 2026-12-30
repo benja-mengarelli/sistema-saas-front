@@ -102,6 +102,12 @@ export default function CajaDetalle({ cajaId, onVolver }) {
                         <Fila etiqueta="Efectivo inicial" valor={$(ef.inicial)} />
                         <Fila etiqueta="Cobrado en efectivo" valor={$(pg.efectivo)} />
                         <Fila etiqueta="Efectivo retirado" valor={cerrada ? $(ef.retirado) : '—'} />
+                        {cerrada && caja.titulares?.PRODUCTOS.retirado != null && (
+                            <>
+                                <Fila etiqueta="· Retiró productos" valor={$(caja.titulares.PRODUCTOS.retirado)} />
+                                <Fila etiqueta="· Retiró alquileres" valor={$(caja.titulares.ALQUILERES.retirado)} />
+                            </>
+                        )}
                         <Fila etiqueta="Efectivo esperado en caja" valor={cerrada ? $(ef.esperado) : '—'} />
                         <Fila etiqueta="Efectivo contado (en caja)" valor={cerrada ? $(ef.final) : '—'} />
                         <Fila etiqueta="Transferencias" valor={$(pg.transferencia)} />

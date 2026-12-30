@@ -6,7 +6,7 @@ import { consultar, rpc, conTurno } from './base';
 export const listarOperadores = (empresaId) =>
     consultar(
         supabase.from('operadores').select('id, nombre, rol, activo')
-            .eq('empresa_id', empresaId).order('nombre')
+            .eq('empresa_id', empresaId).is('eliminado_en', null).order('nombre')
     );
 
 // ¿La empresa ya tiene operadores? Si no, el primero se crea sin turno (y es encargado).
@@ -31,6 +31,11 @@ export const crearPrimerEncargado = (empresaId, nombre, pin) =>
         p_empresa: empresaId, p_sesion: null, p_operador: null,
         p_nombre: nombre, p_rol: 'encargado', p_pin: pin, p_activo: true,
     });
+
+// Eliminar: deja de listarse, no puede entrar más y libera su PIN.
+// (Sus ventas y cajas lo siguen nombrando, por eso no se borra de la base.)
+export const eliminarOperador = (empresaId, id) =>
+    conTurno('eliminar_operador', { p_empresa: empresaId, p_operador: id });
 
 // Alta (operadorId null) o modificación. pin null = no cambia el PIN.
 export const guardarOperador = (empresaId, { id = null, nombre, rol, pin = null, activo = true }) =>

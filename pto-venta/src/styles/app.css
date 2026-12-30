@@ -2266,3 +2266,44 @@ body:has(.modal-fondo) .pv-fondo {
 
 .cc-historial { margin-top: 12px; }
 .cc-historial summary { cursor: pointer; color: var(--suave); padding: 6px 0; }
+
+/* ---- Cobro por dueño: que nada se salga del modal ----
+   Un fieldset y los ítems de una grilla no se achican por debajo de su
+   contenido (min-width: auto); los inputs y selects tienen un ancho mínimo
+   propio. Con "dividir en varios pagos" eso empujaba todo hacia afuera. */
+.modal { overflow-x: hidden; }
+.modal fieldset,
+.form__campos { min-width: 0; }
+
+.cobro-bloques {
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.cobro-bloque,
+.cobro-bloque > * { min-width: 0; }
+
+.cobro-bloque .cobro__metodos {
+    grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+}
+.cobro-bloque .cobro__metodo {
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 4px;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+/* Cada pago dividido: el medio arriba, el monto y la ✕ abajo */
+.cobro-bloque .fila-pago {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.cobro-bloque .fila-pago select { grid-column: 1 / -1; }
+.cobro-bloque .fila-pago select,
+.cobro-bloque .fila-pago input,
+.cobro-bloque .campo input,
+.cobro-bloque .cobro__ajuste input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.cobro-bloque .cobro__links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.cobro-bloque .cobro__ajuste .btn-chico { flex: 0 1 auto; }

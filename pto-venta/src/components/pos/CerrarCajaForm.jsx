@@ -23,7 +23,8 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
     const { empresaActivaId } = useAuth();
     const { avisar } = useAvisos();
     const [saldo, setSaldo] = useState('');
-    const [retirado, setRetirado] = useState('');
+    const [retProd, setRetProd] = useState('');
+    const [retAlq, setRetAlq] = useState('');
     const [error, setError] = useState(null);
     const [guardando, setGuardando] = useState(false);
 
@@ -31,22 +32,24 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
 
     const { pagos, efectivo, titulares } = resumen;
 
-    const listo = saldo !== '' && valido(saldo) && valido(retirado);
-    const contado = listo ? r2(num(saldo) + num(retirado)) : null;
+    const listo = saldo !== '' && valido(saldo) && valido(retProd) && valido(retAlq);
+    const retirado = r2(num(retProd) + num(retAlq));
+    const contado = listo ? r2(num(saldo) + retirado) : null;
     const diferencia = listo ? r2(contado - efectivo.esperado) : null;
 
     const enviar = async (e) => {
         e.preventDefault();
         if (guardando) return;
         setError(null);
-        if (!listo) return setError('Ingresá el saldo que queda en caja (y el retirado, si hubo)');
+        if (!listo) return setError('Ingresá el saldo que queda en caja (y lo que retiró cada dueño, si hubo)');
 
         setGuardando(true);
         onOcupado?.(true);
         try {
             const r = await cerrarCaja(empresaActivaId, {
                 efectivoEnCaja: num(saldo),
-                efectivoRetirado: num(retirado),
+                retiradoProductos: num(retProd),
+                retiradoAlquileres: num(retAlq),
             });
             onOcupado?.(false);
             // La diferencia sale de la caja devuelta: es la que quedó guardada
@@ -96,15 +99,24 @@ export default function CerrarCajaForm({ resumen, onCerrada, onTerminar, onCance
                     <input id="cc-saldo" type="number" min="0" step="any" inputMode="decimal"
                         value={saldo} onChange={(e) => setSaldo(e.target.value)} autoFocus />
                 </div>
-                <div className="campo">
-                    <label htmlFor="cc-retirado">Efectivo retirado</label>
-                    <input id="cc-retirado" type="number" min="0" step="any" inputMode="decimal"
-                        value={retirado} onChange={(e) => setRetirado(e.target.value)} />
+                <div className="fila-campos">
+                    <div className="campo">
+                        <label htmlFor="cc-ret-prod">Retiro de productos</label>
+                        <input id="cc-ret-prod" type="number" min="0" step="any" inputMode="decimal" placeholder="0"
+                            value={retProd} onChange={(e) => setRetProd(e.target.value)} />
+                        <span className="ayuda">Cobró en efectivo {formatoPrecio.format(titulares?.PRODUCTOS.efectivo || 0)}</span>
+                    </div>
+                    <div className="campo">
+                        <label htmlFor="cc-ret-alq">Retiro de alquileres</label>
+                        <input id="cc-ret-alq" type="number" min="0" step="any" inputMode="decimal" placeholder="0"
+                            value={retAlq} onChange={(e) => setRetAlq(e.target.value)} />
+                        <span className="ayuda">Cobró en efectivo {formatoPrecio.format(titulares?.ALQUILERES.efectivo || 0)}</span>
+                    </div>
                 </div>
 
                 {listo && (
                     <>
-                        <Fila etiqueta="Efectivo contado (saldo + retirado)" valor={contado} />
+                        <Fila etiqueta="Efectivo contado (saldo + retiros)" valor={contado} />
                         <div className="resumen-fila resumen-fila--total">
                             <span>{textoDiferencia(diferencia)}</span>
                             <span className={claseDiferencia(diferencia)}>{formatoPrecio.format(diferencia)}</span>

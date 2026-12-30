@@ -30,6 +30,8 @@ export function aCaja(r) {
             descuentos: n(r[`${pre}_descuentos`]),
             recargos: n(r[`${pre}_recargos`]),
             invitado: n(r[`${pre}_invitado`]),
+            // Lo que se llevó este dueño al cerrar (null: caja abierta o cerrada antes del cambio)
+            retirado: r[`retirado_${pre}`] == null ? null : n(r[`retirado_${pre}`]),
         };
         t.cobrado = r2(t.efectivo + t.transferencia + t.tarjeta);
         return t;
@@ -73,10 +75,12 @@ export async function obtenerCaja(empresaId) {
 export const abrirCaja = (_empresaId, efectivoInicial) =>
     conTurno('abrir_caja', { p_efectivo_inicial: efectivoInicial });
 
-export async function cerrarCaja(_empresaId, { efectivoEnCaja, efectivoRetirado = 0 }) {
+// El efectivo en caja es uno solo; el retiro se anota por dueño
+export async function cerrarCaja(_empresaId, { efectivoEnCaja, retiradoProductos = 0, retiradoAlquileres = 0 }) {
     const fila = await conTurno('cerrar_caja', {
         p_efectivo_en_caja: efectivoEnCaja,
-        p_efectivo_retirado: efectivoRetirado,
+        p_retirado_productos: retiradoProductos,
+        p_retirado_alquileres: retiradoAlquileres,
     });
     return aCaja(fila);
 }

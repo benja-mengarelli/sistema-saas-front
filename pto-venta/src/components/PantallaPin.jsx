@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CampoPin from './CampoPin';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useOperador } from '../context/OperadorContext';
@@ -16,11 +17,9 @@ export function TecladoPin({ valor, onCambio, onEnviar, deshabilitado, etiqueta 
     };
     return (
         <>
-            <input
-                className="pin__input" type="password" inputMode="numeric" autoComplete="off"
-                aria-label={etiqueta} placeholder="••••" maxLength={6} autoFocus
-                value={valor} disabled={deshabilitado}
-                onChange={(e) => onCambio(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            <CampoPin
+                className="pin__input" aria-label={etiqueta} placeholder="••••" autoFocus
+                valor={valor} onCambio={onCambio} disabled={deshabilitado}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnviar(); } }}
             />
             <div className="pin__teclado">
@@ -76,13 +75,11 @@ function PrimerEncargado() {
                 </div>
                 <div className="campo">
                     <label htmlFor="pe-pin">PIN (4 a 6 números)</label>
-                    <input id="pe-pin" type="password" inputMode="numeric" maxLength={6} value={pin}
-                        onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+                    <CampoPin id="pe-pin" valor={pin} onCambio={setPin} />
                 </div>
                 <div className="campo">
                     <label htmlFor="pe-pin2">Repetí el PIN</label>
-                    <input id="pe-pin2" type="password" inputMode="numeric" maxLength={6} value={repetido}
-                        onChange={(e) => setRepetido(e.target.value.replace(/\D/g, ''))} />
+                    <CampoPin id="pe-pin2" valor={repetido} onCambio={setRepetido} />
                 </div>
                 {error && <p className="error-msg">{error}</p>}
                 <div className="form__acciones">

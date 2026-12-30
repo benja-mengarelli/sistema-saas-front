@@ -24,6 +24,9 @@ export default function Rendicion({ titulares }) {
                         {r.recargos > 0 && (
                             <div className="resumen-fila"><span>Recargos</span><span className="dif--mas">+{$(r.recargos)}</span></div>
                         )}
+                        {r.retirado != null && (
+                            <div className="resumen-fila"><span>Retiró en efectivo</span><strong>{$(r.retirado)}</strong></div>
+                        )}
                         {r.invitado > 0 && (
                             <div className="resumen-fila"><span>Invitado (precio de lista)</span><span className="dif--cero">{$(r.invitado)}</span></div>
                         )}
