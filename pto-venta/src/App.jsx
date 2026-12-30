@@ -14,12 +14,14 @@ import PuntoVentaPage from "./layout/pages/PuntoVentaPage"
 import CajasPage from "./layout/pages/CajasPage.jsx"
 import OperadoresPage from './layout/pages/OperadoresPage.jsx';
 import RestablecerPage from './layout/pages/RestablecerPage.jsx';
+import ActualizacionDisponible from './components/ActualizacionDisponible.jsx';
 
 function App() {
     return (
         <AuthProvider>
             <OperadorProvider>
             <AvisosProvider>
+            <ActualizacionDisponible />
             <BrowserRouter>
                 <Routes>
                     <Route element={<RutaPublica />}>

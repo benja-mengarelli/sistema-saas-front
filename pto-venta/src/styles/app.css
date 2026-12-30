@@ -2307,3 +2307,26 @@ body:has(.modal-fondo) .pv-fondo {
 }
 .cobro-bloque .cobro__links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .cobro-bloque .cobro__ajuste .btn-chico { flex: 0 1 auto; }
+
+/* ---- Aviso de versión nueva (arriba de todo) ---- */
+.actualizacion {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 10px 14px;
+    border: 1px solid #3b82f6;
+    border-radius: 12px;
+    background: #0f1f3d;
+    color: #eceef1;
+    font-weight: 600;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+}

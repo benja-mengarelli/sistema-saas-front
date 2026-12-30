@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': la versión nueva espera a que el usuario toque "Actualizar"
+      // (así nunca se recarga sola en medio de una venta). Ver ActualizacionDisponible.
+      registerType: 'prompt',
       manifest: {
         name: 'Punto Venta',
         short_name: 'Pto-Vta',
